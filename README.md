@@ -1,5 +1,7 @@
 # 纯音频句内情绪切换识别与受控变点校准
 
+在线文档主页：[https://suranchen.github.io/pure-audio-emotion-shift/](https://suranchen.github.io/pure-audio-emotion-shift/)（本地网页入口：`index.html`）
+
 本研究针对 $16\,\mathrm{kHz}$ 单声道纯音频（无文本转写、无视觉画面）中的句内情绪切换识别问题，在 `Qwen2.5-Omni-7B` 底座上微调 $0.6\%$ 参数（$44.55\,\mathrm{M}$，单张 `RTX 4090` 训练峰值显存 $21.3\,\mathrm{GB}$），并在四套说话人与对白场景严格互斥的冻结基准（合计 $N = 1{,}620$ 条录音）上完成端到端评估与校准审计。
 
 | 评测维度 | 原生开源底座（`Qwen2.5-Omni-7B`） | 仅语言侧 LoRA 基线 | 完整方案（本工作） | 主要变化幅度 |

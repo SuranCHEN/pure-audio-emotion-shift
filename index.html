@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>纯音频句内情绪切换识别与受控变点校准 | 实验与理论文档</title>
+  <link id="katex-css" rel="stylesheet" href="assets/vendor/katex/katex.min.css"
+        onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css';">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --sidebar-w: 272px;
+      --content-max: 920px;
+      --radius: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 24px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-body);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88em;
+      background: var(--surface-muted);
+      color: #0f172a;
+      padding: 0.14em 0.42em;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Mobile top navigation bar (<820px) */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mobile-bar-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-toc-toggle {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-heading);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mobile-drawer {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 16px;
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    /* Page layout */
+    .layout {
+      display: flex;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+      gap: 28px;
+      align-items: flex-start;
+    }
+
+    /* Left Sticky Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-tag {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-bottom: 8px;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .toc-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 14px 8px 6px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .toc-list li {
+      margin: 2px 0;
+    }
+
+    .toc-link {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      border-left: 2px solid transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .toc-link:hover {
+      background: var(--surface-muted);
+      color: var(--text-heading);
+      text-decoration: none;
+    }
+
+    .toc-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toc-sub {
+      padding-left: 20px;
+      font-size: 12.8px;
+    }
+
+    .sidebar-actions {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-heading);
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-action:hover {
+      background: var(--surface-muted);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1e40af;
+      color: #ffffff;
+    }
+
+    /* Main Content Container */
+    .main {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: var(--content-max);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px 44px 56px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .doc-header {
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-kicker {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 28px;
+      line-height: 1.3;
+      color: var(--text-heading);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #1e3a8a;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    section {
+      margin-top: 38px;
+      padding-top: 8px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 20.5px;
+      line-height: 1.35;
+      color: var(--text-heading);
+      font-weight: 700;
+    }
+
+    h3 {
+      margin: 26px 0 10px;
+      font-size: 17px;
+      line-height: 1.4;
+      color: var(--text-heading);
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    .callout {
+      background: var(--surface-muted);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 13px 16px;
+      margin: 16px 0;
+    }
+
+    .callout p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Tables */
+    .table-caption {
+      font-size: 14px;
+      color: var(--text-heading);
+      margin: 22px 0 8px;
+      line-height: 1.55;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      background: var(--surface);
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: var(--text-heading);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border-strong);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th:first-child,
+    tbody td:first-child {
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tr.row-highlight {
+      background: #f8fbff;
+    }
+
+    /* Figures */
+    figure.academic-fig {
+      margin: 20px 0 24px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px 16px;
+    }
+
+    .fig-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .fig-links {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .fig-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-heading);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .fig-chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    figure.academic-fig img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      cursor: zoom-in;
+      background: #ffffff;
+    }
+
+    figure.academic-fig figcaption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13.8px;
+      line-height: 1.68;
+      color: #334155;
+    }
+
+    /* Math Blocks */
+    .math-block {
+      margin: 14px 0;
+      padding: 10px 14px;
+      background: #fafcff;
+      border: 1px solid #e6eefc;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    .katex-display {
+      margin: 0.4em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    ol.math-list {
+      margin: 10px 0 16px;
+      padding-left: 22px;
+    }
+
+    ol.math-list li {
+      margin-bottom: 10px;
+    }
+
+    /* Reference & Download lists */
+    .ref-list {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+
+    .ref-list li {
+      margin-bottom: 10px;
+      font-size: 14.5px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.86);
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 84vh;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #e2e8f0;
+      font-size: 13.5px;
+      max-width: 900px;
+      text-align: center;
+    }
+
+    .lightbox-close {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    footer.doc-footer {
+      margin-top: 44px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 819px) {
+      .mobile-bar {
+        display: flex;
+      }
+      .layout {
+        padding: 14px 12px 48px;
+      }
+      .sidebar {
+        display: none;
+      }
+      .main {
+        padding: 24px 18px 36px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 11pt;
+      }
+      .mobile-bar,
+      .mobile-drawer,
+      .sidebar,
+      .fig-toolbar,
+      .lightbox {
+        display: none !important;
+      }
+      .layout {
+        display: block;
+        padding: 0;
+        max-width: 100%;
+      }
+      .main {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      figure.academic-fig,
+      .table-wrap,
+      .math-block {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="mobile-bar">
+    <span class="mobile-bar-title">纯音频句内情绪切换识别与受控变点校准</span>
+    <button type="button" class="mobile-toc-toggle" id="mobile-toc-btn" aria-expanded="false">章节目录</button>
+  </header>
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="移动端章节目录">
+    <ul class="toc-list">
+      <li><a class="toc-link" href="#overview">研究概览与核心结果</a></li>
+      <li><a class="toc-link" href="#sec-1">1. 开源多模态底座零样本基线与底座选择</a></li>
+      <li><a class="toc-link" href="#sec-2">2. 数据集来源、声学拼接规范与零泄露划分</a></li>
+      <li><a class="toc-link" href="#sec-3">3. 模型架构、训练目标与保形门控方法</a></li>
+      <li><a class="toc-link" href="#sec-4">4. 四套冻结基准端到端主实验结果</a></li>
+      <li><a class="toc-link" href="#sec-5">5. 目标误报率约束下的正交消融与统计显著性</a></li>
+      <li><a class="toc-link" href="#sec-6">6. 同文本反事实声学验证</a></li>
+      <li><a class="toc-link" href="#sec-7">7. 边界定位精度、跨窗串音诊断与 MELD 增强</a></li>
+      <li><a class="toc-link" href="#appendix-a">附录 A. 数学形式化与统计保证</a></li>
+      <li><a class="toc-link" href="#sec-8">8. 原始数据、图表文件与参考文献</a></li>
+    </ul>
+  </nav>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="文档章节导航">
+      <div class="brand">
+        <span class="brand-tag">实验报告与数学附录</span>
+        <p class="brand-title">纯音频句内情绪切换识别与受控变点校准</p>
+      </div>
+
+      <div class="toc-group-label">正文实验</div>
+      <ul class="toc-list" id="desktop-toc">
+        <li><a class="toc-link active" href="#overview">研究概览与核心指标</a></li>
+        <li><a class="toc-link" href="#sec-1">1. 开源底座零样本基线</a></li>
+        <li><a class="toc-link" href="#sec-2">2. 数据集与零泄露构造</a></li>
+        <li><a class="toc-link" href="#sec-3">3. 模型架构与训练方法</a></li>
+        <li><a class="toc-link" href="#sec-4">4. 四套基准端到端主实验</a></li>
+        <li><a class="toc-link" href="#sec-5">5. 正交消融与统计显著性</a></li>
+        <li><a class="toc-link" href="#sec-6">6. 同文本反事实声学验证</a></li>
+        <li><a class="toc-link" href="#sec-7">7. 定位精度、串音与 MELD</a></li>
+      </ul>
+
+      <div class="toc-group-label">数学附录与资料</div>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#appendix-a">附录 A. 数学形式化与证明</a></li>
+        <li><a class="toc-link toc-sub" href="#app-a1">A.1 问题定义与输出空间</a></li>
+        <li><a class="toc-link toc-sub" href="#app-a2">A.2 四维掩码与参数分解</a></li>
+        <li><a class="toc-link toc-sub" href="#app-a3">A.3 指数倾斜损失与误差界</a></li>
+        <li><a class="toc-link toc-sub" href="#app-a4">A.4 物理韵律验证与 GRPO</a></li>
+        <li><a class="toc-link toc-sub" href="#app-a5">A.5 说话人簇保形校准</a></li>
+        <li><a class="toc-link" href="#sec-8">8. 数据下载与参考文献</a></li>
+      </ul>
+
+      <div class="sidebar-actions">
+        <a class="btn-action btn-primary" href="https://github.com/SuranCHEN/pure-audio-emotion-shift" target="_blank" rel="noopener">GitHub 代码与数据仓库</a>
+        <button type="button" class="btn-action" id="print-btn">打印 / 导出 PDF</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="doc-header" id="overview">
+        <div class="doc-kicker">PURE-AUDIO INTRA-UTTERANCE EMOTION SHIFT RECOGNITION &amp; CONFORMAL CALIBRATION</div>
+        <h1>纯音频句内情绪切换识别与受控变点校准</h1>
+        <div class="meta-pills">
+          <span class="pill">$16\,\mathrm{kHz}$ 单声道纯音频</span>
+          <span class="pill">可训参数 $44.55\,\mathrm{M}$（$0.6\%$）</span>
+          <span class="pill">单卡 RTX 4090 显存 $21.3\,\mathrm{GB}$</span>
+          <span class="pill">四库冻结盲测 $N = 1{,}620$</span>
+          <span class="pill">簇保形门控 $\alpha = 0.10 / 0.05$</span>
+        </div>
+        <p>本研究针对 $16\,\mathrm{kHz}$ 单声道纯音频（无文本转写、无视觉画面）中的句内情绪切换识别问题，在 <code>Qwen2.5-Omni-7B</code> 底座上微调 $0.6\%$ 参数（$44.55\,\mathrm{M}$，单张 <code>RTX 4090</code> 训练峰值显存 $21.3\,\mathrm{GB}$），并在四套说话人与对白场景严格互斥的冻结基准（合计 $N = 1{,}620$ 条录音）上完成端到端评估与校准审计。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>评测维度</th>
+                <th>原生开源底座（<code>Qwen2.5-Omni-7B</code>）</th>
+                <th>仅语言侧 LoRA 基线</th>
+                <th>完整方案（本工作）</th>
+                <th>主要变化幅度</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>四库帧级定位 $\mathrm{Duration\ F1}$</td>
+                <td>$24.6\%$</td>
+                <td>$56.6\%$</td>
+                <td><strong>$62.3\%$</strong></td>
+                <td>$+37.7\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td>四库双情绪有序全对率（公共 $4$ 类）</td>
+                <td>$2.2\%$</td>
+                <td>$34.1\%$</td>
+                <td><strong>$50.3\%$</strong></td>
+                <td>$+48.1\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td>保形门控全对率（$\alpha = 0.10$，三库均值）</td>
+                <td>$2.0\%$</td>
+                <td>$20.0\%$</td>
+                <td><strong>$39.7\%$</strong></td>
+                <td>RL 净增 $+10.1\,\mathrm{pp}$，特异度 $93.3\%$</td>
+              </tr>
+              <tr>
+                <td>$60$ 对同文本反事实净声学检出 $\Delta_{\mathrm{CF}}$</td>
+                <td>$-3.3\,\mathrm{pp}$</td>
+                <td>$+5.0\,\mathrm{pp}$（复刻 $53.3\%$）</td>
+                <td><strong>$+30.0\,\mathrm{pp}$</strong></td>
+                <td>语义复刻降至 $5.0\%$，域外 <code>fear</code> 误报 $-54\%$</td>
+              </tr>
+              <tr>
+                <td><code>MELD</code> 自然对白（$\alpha = 0.10$，公共 $4$ 类）</td>
+                <td>$2.8\%$</td>
+                <td>$2.0\%$</td>
+                <td><strong>$11.7\%$</strong></td>
+                <td>较通用主方案（$3.4\%$）提升 $3.4\times$</td>
+              </tr>
+              <tr>
+                <td>时间槽单调合规率与解码器分窗探针</td>
+                <td>$50.8\%$</td>
+                <td>—</td>
+                <td><strong>$100.0\%$ ($1{,}620/1{,}620$)</strong></td>
+                <td>投影后 $28$ 层跨窗响应为 $0.000000$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </header>
+
+      <section id="sec-1">
+        <h2>1. 开源多模态底座零样本基线与底座选择</h2>
+        <p>在正式微调之前，我们首先在 $16\,\mathrm{kHz}$ 纯音频零样本条件下测试了 <code>MiniCPM-o 4.5</code>、<code>Kimi-Audio-7B</code> 与 <code>Qwen2.5-Omni-7B</code> 三款 $7\mathrm{B}+$ 开源模型在四套冻结测试集（$1{,}380$ 条句内情绪转换样本与 $240$ 条单情绪稳态对照样本）上的原始表现。</p>
+
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 1 · 零样本底座基线与失效模式分解（点击图片放大查看）</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig0_raw_llm_baselines.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig0_raw_llm_baselines.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig0_raw_llm_baselines.png" alt="三款 7B+ 开源多模态底座零样本原始表现与失效模式">
+          <figcaption><strong>图 1.</strong> 三款 $7\mathrm{B}+$ 开源底座纯音频零样本测试表现（$N = 1{,}620$）。（a）四套基准上的时间边界交并比 $\mathrm{mIoU}$ 与有序双情绪全对率，三款底座的双情绪全对率均低于 $3\%$（$0.8\%$ 至 $2.9\%$），在 <code>TED-TTS</code> 匹配的 $60$ 对同文本反事实净声学检出率上均为负值（$-1.7$、$-5.0$ 与 $-3.3\,\mathrm{pp}$）；（b）失效模式分解表明，<code>MiniCPM-o 4.5</code> 与 <code>Kimi-Audio-7B</code> 分别有 $78.0\%$ 与 $76.5\%$ 退化为单区间输出且超过 $73\%$ 缺失合法起止时间戳，而 <code>Qwen2.5-Omni-7B</code> 虽有 $77.3\%$ 的全中性预测倾向，其原生边界 $\mathrm{mIoU}$ 已达到 $51.9\%$（<code>RAVDESS</code> 上为 $77.6\%$），因此具备最佳的时序边界基础并被选为微调主干。</figcaption>
+        </figure>
+
+        <p class="table-caption"><strong>表 1.</strong> 三款开源底座零样本原始表现明细（格内数值为 $\mathrm{Duration\ F1}$ / 全类别双段有序全对率）。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>开源零样本底座</th>
+                <th><code>RAVDESS</code> ($480$)</th>
+                <th><code>CREMA-P2</code> ($480$)</th>
+                <th><code>TED-TTS</code> ($300$)</th>
+                <th><code>MELD</code> ($360$)</th>
+                <th>四库均值</th>
+                <th>边界 $\mathrm{mIoU}$</th>
+                <th>主要失效模式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>MiniCPM-o 4.5</code></td>
+                <td>$4.4\%\ /\ 0.2\%$</td>
+                <td>$1.9\%\ /\ 0.0\%$</td>
+                <td>$2.1\%\ /\ 2.5\%$</td>
+                <td>$2.0\%\ /\ 0.3\%$</td>
+                <td>$2.6\%\ /\ 0.8\%$</td>
+                <td>$5.5\%$</td>
+                <td>单区间退化 $78.0\%$，非法时间 $73.8\%$</td>
+              </tr>
+              <tr>
+                <td><code>Kimi-Audio-7B</code></td>
+                <td>$11.0\%\ /\ 4.3\%$</td>
+                <td>$10.2\%\ /\ 0.2\%$</td>
+                <td>$20.6\%\ /\ 5.4\%$</td>
+                <td>$7.4\%\ /\ 1.7\%$</td>
+                <td>$12.3\%\ /\ 2.9\%$</td>
+                <td>$9.8\%$</td>
+                <td>单区间退化 $76.5\%$，非法时间 $79.9\%$</td>
+              </tr>
+              <tr class="row-highlight">
+                <td><code>Qwen2.5-Omni-7B</code>（选定主干）</td>
+                <td>$17.8\%\ /\ 1.9\%$</td>
+                <td>$15.9\%\ /\ 0.2\%$</td>
+                <td>$35.8\%\ /\ 2.9\%$</td>
+                <td>$29.1\%\ /\ 2.0\%$</td>
+                <td><strong>$24.6\%\ /\ 1.8\%$</strong></td>
+                <td><strong>$51.9\%$</strong></td>
+                <td>全中性倾向 $77.3\%$（时序定位基础领先）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-2">
+        <h2>2. 数据集来源、声学拼接规范与零泄露划分</h2>
+        <p>全部语料按说话人或对白场景号（<code>Dialogue_ID</code>）进行互斥切分，保证训练池、独立调参集（$N_{\mathrm{tune}} = 300$）、独立稳态校准集（$N_{\mathrm{cal}} = 305$，$95$ 个独立簇）与冻结盲测集（$N_{\mathrm{test}} = 1{,}620$）满足 $\mathcal{S}_{\mathrm{train}} \cap \mathcal{S}_{\mathrm{tune}} \cap \mathcal{S}_{\mathrm{cal}} \cap \mathcal{S}_{\mathrm{test}} = \emptyset$。</p>
+
+        <p class="table-caption"><strong>表 2.</strong> 四套公开数据集来源、样本划分与无伪影构造规范。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>冻结测试集</th>
+                <th>样本数（转换 / 稳态）</th>
+                <th>独立测试簇</th>
+                <th>声学构造与评测定位</th>
+                <th>获取链接与访问说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>RAVDESS</code></td>
+                <td>$480$ ($420\ /\ 60$)</td>
+                <td>$24$ 名演员</td>
+                <td>完全跨库零样本评估（全部演员不进入训练、调参与校准）</td>
+                <td>Zenodo 开放直下：<a href="https://zenodo.org/records/1188976" target="_blank" rel="noopener">zenodo.org/records/1188976</a></td>
+              </tr>
+              <tr>
+                <td><code>CREMA-P2</code></td>
+                <td>$480$ ($420\ /\ 60$)</td>
+                <td>$18$ 名留出演员</td>
+                <td>同演员不同台词拼接（全库 $91$ 人按 $44/5/24/18$ 互斥划分）</td>
+                <td>GitHub 开放仓库：<a href="https://github.com/CheyneyComputerScience/CREMA-D" target="_blank" rel="noopener">CheyneyComputerScience/CREMA-D</a></td>
+              </tr>
+              <tr>
+                <td><code>MELD</code></td>
+                <td>$360$ ($300\ /\ 60$)</td>
+                <td>$142$ 场景 · $30$ 角色</td>
+                <td>情景剧同场景同角色连续对白，经 VAD、YAMNet 与 pyannote 净化</td>
+                <td>官方仓库与媒体包：<a href="https://github.com/declare-lab/MELD" target="_blank" rel="noopener">declare-lab/MELD</a></td>
+              </tr>
+              <tr>
+                <td><code>TED-TTS</code></td>
+                <td>$300$ ($240\ /\ 60$)</td>
+                <td>$24$ 种合成音色</td>
+                <td>单次声码器连续合成零接缝单句，含 $60$ 对同文本反事实配对</td>
+                <td>合成器：<a href="https://github.com/Simon-leong/TED-TTS" target="_blank" rel="noopener">TED-TTS</a>；文本：<a href="https://huggingface.co/datasets/Chanson-0803/MED-TTS" target="_blank" rel="noopener">MED-TTS</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <p>在构造 <code>RAVDESS</code> 与 <code>CREMA-P2</code> 双段拼接语料时，为排除模型依靠切换接缝声学痕迹或说话人音色差异进行判断的虚假相关性，我们在数据构造上采取四项控制措施：每条拼接样本均限定取自同一说话人的两句不同文本并保持 $1:1$ 男女比例；波形统一至 $16\,\mathrm{kHz}$ 单声道并保留原始两段响度差异，经自适应能量语音活动检测后两侧保留 $50\,\mathrm{ms}$ 起收音余量并剔除能量对比低于 $9\,\mathrm{dB}$ 的片段；段间接缝填充提取自同一说话人同一录音空白区的真实环境底噪并施加 $5$ 至 $20\,\mathrm{ms}$ 余弦交叉淡变，同时覆盖 $0.5$ 至 $2.0\,\mathrm{s}$ 常规停顿与 $0.10\,\mathrm{s}$ 紧凑连读条件；所有 $60$ 条单情绪稳态对照样本 $H_0$ 均使用完全相同的接缝填充与余弦淡变流程生成，$150$ 组转换配对均以正反双向（$A \to B$ 与 $B \to A$）共用底噪轨成对构建，再由无拼接接缝的 <code>TED-TTS</code> 单句语料与真实连续对话 <code>MELD</code> 进行跨形态交叉检验。</p>
+        </div>
+      </section>
+
+      <section id="sec-3">
+        <h2>3. 模型架构、训练目标与保形门控方法</h2>
+        <p>在 <code>Qwen2.5-Omni-7B</code> 上，原始主干权重以原生 <code>BF16</code> 精度保持冻结，全模型通过低秩分解矩阵更新参数：</p>
+        <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad r = 16,\quad \alpha_{\mathrm{LoRA}} = 32.$$</div>
+        <p>总可训练参数量为 $44.55\,\mathrm{M}$（占主干参数 $0.6\%$），在单张 <code>RTX 4090</code> 上的训练峰值显存为 $21.3\,\mathrm{GB}$。</p>
+
+        <p class="table-caption"><strong>表 3.</strong> 分层冻结策略、LoRA 挂载层位与可训练参数明细。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模块名称</th>
+                <th>层位与规模</th>
+                <th>微调策略</th>
+                <th>挂载线性层与作用说明</th>
+                <th>可训参数量</th>
+                <th>学习率范围</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>音频编码器底层</td>
+                <td>卷积干与第 $0$–$23$ 层</td>
+                <td>梯度完全冻结</td>
+                <td>保留通用音素及底层声学时间特征，控制小样本音色过拟合</td>
+                <td>$0$</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>音频编码器顶层及投影</td>
+                <td>第 $24$–$31$ 层与跨模态投影</td>
+                <td>LoRA ($r = 16,\ \alpha_{\mathrm{LoRA}} = 32$)</td>
+                <td>挂载于 $q/k/v/\mathrm{out\_proj}$、$\mathrm{fc1}/\mathrm{fc2}$ 及投影层</td>
+                <td>$3.03\,\mathrm{M}$</td>
+                <td>$5\times 10^{-5} \to 5\times 10^{-6}$</td>
+              </tr>
+              <tr>
+                <td>语言解码器</td>
+                <td>全部第 $0$–$27$ 层</td>
+                <td>LoRA ($r = 16,\ \alpha_{\mathrm{LoRA}} = 32$)</td>
+                <td>挂载于 $q/k/v/o_{\mathrm{proj}}$ 与 $\mathrm{gate}/\mathrm{up}/\mathrm{down\_proj}$</td>
+                <td>$40.37\,\mathrm{M}$</td>
+                <td>$10^{-4} \to 10^{-5}$</td>
+              </tr>
+              <tr>
+                <td>离散时间词表</td>
+                <td>$161$ 个 $0.25\,\mathrm{s}$ 时间词元</td>
+                <td>独立嵌入及输出头</td>
+                <td>仅更新 $[161,\ 3584]$ 增量表，原有 $15\times 10^4$ 基础词表保持冻结</td>
+                <td>$1.15\,\mathrm{M}$</td>
+                <td>$10^{-4} \to 10^{-5}$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>在两阶段微调及推理校准中，方法依次引入以下三个核心组件（详细推导见 <a href="#appendix-a">附录 A. 数学形式化与统计保证</a>）：</p>
+
+        <p><strong>阶段一：跨段标签遮蔽的四维注意力掩码与倾斜反事实微调。</strong> 将结构化输出顺序设定为先预测两段时域起止边界与各自情绪标签、再输出客观韵律方向，并在序列末尾进行切换判别。为消除自回归解码器浅层或中间占位词元通过残差流传递首段标签 $z_1$ 的先验泄漏，我们在全部 $L = 28$ 个解码层上对后续查询行 $q > \mathrm{pos}(z_1)$ 统一屏蔽 $z_1$ 与韵律字段列（令 $M_{q,c} = -\infty$，第 $0$ 步篡改 $z_1$ 单元测试下第二段 logits 最大变化严格为 $0.000000$，而无掩码对照为 $4.250000$）。令掩码通道下两段负对数似然为 $\ell_1^{\mathrm{mask}}, \ell_2^{\mathrm{mask}}$，采用逆温度 $\beta = 0.75$ 的时序指数倾斜损失与互补配对排序损失联合训练：</p>
+        <div class="math-block">$$L_\beta\!\left(\ell_1^{\mathrm{mask}},\ \ell_2^{\mathrm{mask}}\right) = \frac{1}{\beta}\log\frac{e^{\beta \ell_1^{\mathrm{mask}}} + e^{\beta \ell_2^{\mathrm{mask}}}}{2}, \qquad \mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+,i^-)\in\mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
+
+        <p><strong>阶段二：物理韵律验证与子群均衡的组内相对策略优化（GRPO）。</strong> 从阶段一权重热启动后，针对每条音频共享一次音频编码前向特征并按温度 $T \in \{0, 0.85, 1.20\}$ 采样 $K = 6$ 条满足单调时间约束（$0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le D$）的完整轨迹。组内总奖励在有序全对、稳态判别与两段平均交并比 $\overline{\mathrm{IoU}}$ 的基础上，直接从原始波形提取半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$、短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$ 与编码器两窗特征余弦距离 $d_{\mathrm{cos}}$ 构成物理韵律验证分 $R_{\mathrm{pros}}(o, X_i) \in [0, 1]$，并通过组内合格与不合格轨迹的平均分差门控系数 $\tau(X_i) = \min\big(1, \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big)$ 抑制虚假韵律推理，同时对同文本稳态样本复刻切换版标签施加 $-0.60$ 惩罚，并结合 $6$ 个（语料域 $\times$ 性别）子群的动态正权重 $w_g^{(t)} > 0$ 与 $\beta_{\mathrm{KL}} = 0.05$ 正则计算标准化组内优势：</p>
+        <div class="math-block">$$\hat{A}_{i,k} = \frac{R(o_{i,k}, X_i) - \frac{1}{K}\sum_{j=1}^K R(o_{i,j}, X_i)}{\max\!\big(\mathrm{std}(\{R(o_{i,j}, X_i)\}_{j=1}^K),\ 0.15\big)}.$$</div>
+
+        <p><strong>推理期：说话人簇加权保形门控。</strong> 在独立稳态校准集（$M = 95$ 个独立说话人/场景簇，共 $305$ 条样本）上，令第 $m$ 簇第 $j$ 条样本的权重为 $\omega_{m,j} = \frac{1}{M n_m}$，按给定目标误报率 $\alpha \in \{0.10, 0.05\}$ 计算切换统计量 $T(X)$ 的带权经验 $(1 - \alpha)$ 上分位数 $\hat{q}_{1-\alpha}$，据此执行确定性决策 $G_\alpha(X) = \mathbb{I}\{T(X) > \hat{q}_{1-\alpha}\}$。跨库测试集 <code>RAVDESS</code> 直接复用同属表演语音域的 <code>CREMA</code> 校准分位门限。</p>
+      </section>
+
+      <section id="sec-4">
+        <h2>4. 四套冻结基准端到端主实验结果</h2>
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 2 · 四库帧级定位与双情绪有序全对率主实验对比</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig1_four_benchmarks.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig1_four_benchmarks.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig1_four_benchmarks.png" alt="四库帧级情感定位与双情绪有序全对率主结果对比">
+          <figcaption><strong>图 2.</strong> 在 $16\,\mathrm{kHz}$ 纯音频条件下四套冻结测试集（$N = 1{,}620$，句内转换样本 $1{,}380$ 条）的非门控端到端主对比，误差棒表示基于 $2{,}000$ 次整说话人簇重抽样的 $95\%$ Bootstrap 置信区间。（a）$0.25\,\mathrm{s}$ 帧级情感定位 $\mathrm{Duration\ F1}$；（b）公共四类双情绪有序全对率。所提两阶段微调与强化学习方案在四套基准上均呈现单调递增，四库宏平均分别为 $62.3\%$ 与 $50.3\%$。</figcaption>
+        </figure>
+
+        <p class="table-caption"><strong>表 4.</strong> 四套冻结基准非门控端到端主表（格内数值为 $\mathrm{Duration\ F1}$ / 公共 $4$ 类双情绪有序全对率）。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型或训练阶段</th>
+                <th><code>RAVDESS</code></th>
+                <th><code>CREMA-P2</code></th>
+                <th><code>TED-TTS</code></th>
+                <th><code>MELD</code></th>
+                <th>四库 $\mathrm{Duration\ F1}$ 均值</th>
+                <th>四库 $4$ 类全对均值</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>MiniCPM-o 4.5</code>（零样本）</td>
+                <td>$4.4\%\ /\ 0.0\%$</td>
+                <td>$1.9\%\ /\ 0.0\%$</td>
+                <td>$2.1\%\ /\ 2.5\%$</td>
+                <td>$2.0\%\ /\ 0.0\%$</td>
+                <td>$2.6\%$</td>
+                <td>$0.6\%$</td>
+              </tr>
+              <tr>
+                <td><code>Kimi-Audio-7B</code>（零样本）</td>
+                <td>$11.0\%\ /\ 2.4\%$</td>
+                <td>$10.2\%\ /\ 0.6\%$</td>
+                <td>$20.6\%\ /\ 5.4\%$</td>
+                <td>$7.4\%\ /\ 0.7\%$</td>
+                <td>$12.3\%$</td>
+                <td>$2.3\%$</td>
+              </tr>
+              <tr>
+                <td><code>Qwen2.5-Omni-7B</code>（零样本）</td>
+                <td>$17.8\%\ /\ 3.0\%$</td>
+                <td>$15.9\%\ /\ 0.0\%$</td>
+                <td>$35.8\%\ /\ 2.9\%$</td>
+                <td>$29.1\%\ /\ 2.8\%$</td>
+                <td>$24.6\%$</td>
+                <td>$2.2\%$</td>
+              </tr>
+              <tr>
+                <td>仅语言侧 LoRA（冻结声学编码器）</td>
+                <td>$63.6\%\ /\ 38.1\%$</td>
+                <td>$52.5\%\ /\ 31.0\%$</td>
+                <td>$69.6\%\ /\ 61.3\%$</td>
+                <td>$40.6\%\ /\ 6.2\%$</td>
+                <td>$56.6\%$</td>
+                <td>$34.1\%$</td>
+              </tr>
+              <tr>
+                <td>声学顶层解冻与反事实有监督微调</td>
+                <td>$66.8\%\ /\ 50.0\%$</td>
+                <td>$63.5\%\ /\ 51.2\%$</td>
+                <td>$73.7\%\ /\ 72.1\%$</td>
+                <td>$43.8\%\ /\ 22.1\%$</td>
+                <td>$61.9\%$</td>
+                <td>$48.8\%$</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>韵律验证与子群均衡 GRPO（完整方案）</td>
+                <td><strong>$66.6\%\ /\ 52.4\%$</strong></td>
+                <td><strong>$63.5\%\ /\ 53.0\%$</strong></td>
+                <td><strong>$73.9\%\ /\ 71.7\%$</strong></td>
+                <td><strong>$45.4\%\ /\ 24.1\%$</strong></td>
+                <td><strong>$62.3\%$</strong></td>
+                <td><strong>$50.3\%$</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-5">
+        <h2>5. 目标误报率约束下的正交消融与统计显著性</h2>
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 3 · 目标误报率约束下的训练消融与决策帕累托前沿</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig2_ablation_and_pareto.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig2_ablation_and_pareto.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig2_ablation_and_pareto.png" alt="目标误报率约束下训练消融与特异度准确率帕累托前沿">
+          <figcaption><strong>图 3.</strong> 目标误报率约束下的分阶段消融与决策帕累托前沿。（a）在独立留出说话人保形门控（$\alpha = 0.10$）下，相比第一阶段有监督微调（$29.5\%$），GRPO 阶段带来 $+10.1\,\mathrm{pp}$ 净增益（达到 $39.7\%$），同时实测三库稳态假阳性分割率降至 $f_0 = 6.7\%$（特异度 $1 - f_0 = 93.3\%$）；（b）借鉴 Pang et al. (Interspeech 2026) 的子群极小极大均衡机制后，完整方案在各校准工作点均位于高特异度区域的帕累托前沿外侧，三库变点区分 $\mathrm{AUROC}$ 分别为 $0.915$（<code>RAVDESS</code>）、$0.836$（<code>CREMA-P2</code>）与 $0.736$（<code>TED-TTS</code>）。</figcaption>
+        </figure>
+
+        <p class="table-caption"><strong>表 5.</strong> 留出说话人保形门控（$\alpha = 0.10$）正交消融（格内数值为全类别 / 公共 $4$ 类有序全对率；本表所涉组内韵律强化学习门控框架参考自 Wang et al., ICLR 2026）。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>训练阶段与门控配置</th>
+                <th><code>RAVDESS</code></th>
+                <th><code>CREMA-P2</code></th>
+                <th><code>TED-TTS</code></th>
+                <th>三库均值（全类别 / $4$ 类）</th>
+                <th>特异度 $1 - f_0$</th>
+                <th><code>TED</code> 净检出 $\Delta_{\mathrm{CF}}$</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Qwen2.5-Omni-7B</code>（零样本）</td>
+                <td>$1.9\%\ /\ 3.0\%$</td>
+                <td>$0.2\%\ /\ 0.0\%$</td>
+                <td>$2.9\%$</td>
+                <td>$1.7\%\ /\ 2.0\%$</td>
+                <td>$90.6\%$</td>
+                <td>$-3.3\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td><code>Kimi-Audio-7B</code>（零样本）</td>
+                <td>$4.3\%\ /\ 2.4\%$</td>
+                <td>$0.2\%\ /\ 0.6\%$</td>
+                <td>$5.4\%$</td>
+                <td>$3.3\%\ /\ 2.8\%$</td>
+                <td>$90.0\%$</td>
+                <td>$-5.0\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td>仅语言侧 LoRA 与保形门控</td>
+                <td>$37.6\%\ /\ 27.4\%$</td>
+                <td>$25.0\%\ /\ 20.2\%$</td>
+                <td>$12.5\%$</td>
+                <td>$25.0\%\ /\ 20.0\%$</td>
+                <td>$86.1\%$</td>
+                <td>$+3.3\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td>声学顶层解冻与反事实微调</td>
+                <td>$41.0\%\ /\ 39.9\%$</td>
+                <td>$28.1\%\ /\ 33.3\%$</td>
+                <td>$15.4\%$</td>
+                <td>$28.2\%\ /\ 29.5\%$</td>
+                <td>$96.7\%$</td>
+                <td>$+16.7\,\mathrm{pp}$</td>
+              </tr>
+              <tr>
+                <td>基础结果奖励 GRPO</td>
+                <td>$46.4\%\ /\ 44.0\%$</td>
+                <td>$34.8\%\ /\ 39.9\%$</td>
+                <td>$28.7\%$</td>
+                <td>$36.6\%\ /\ 37.6\%$</td>
+                <td>$90.6\%$</td>
+                <td>$+30.0\,\mathrm{pp}$</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>韵律验证与子群均衡 GRPO（完整方案）</td>
+                <td><strong>$46.4\%\ /\ 45.8\%$</strong></td>
+                <td><strong>$35.7\%\ /\ 44.0\%$</strong></td>
+                <td><strong>$29.2\%$</strong></td>
+                <td><strong>$37.1\%\ /\ 39.7\%$</strong></td>
+                <td><strong>$93.3\%$</strong></td>
+                <td><strong>$+30.0\,\mathrm{pp}$</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="table-caption"><strong>表 6.</strong> 相同样本与说话人簇权重配对 Bootstrap 检验（$2{,}000$ 次重抽样，种子 $42$，$95\%$ 置信区间，单位 $\mathrm{pp}$）及 $\alpha = 0.05$ 稳健性测试。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>配对检验或工作点配置</th>
+                <th><code>RAVDESS</code></th>
+                <th><code>CREMA-P2</code></th>
+                <th><code>TED-TTS</code></th>
+                <th>统计结论或三库均值</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>完整方案 $-$ <code>Qwen2.5-Omni-7B</code>（$\alpha = 0.10$）</td>
+                <td>$+44.5\ [+37.3,\ +51.2]$</td>
+                <td>$+35.5\ [+28.1,\ +42.7]$</td>
+                <td>$+26.2\ [+20.4,\ +32.1]$</td>
+                <td>三库 $95\%$ CI 下界严格大于 $0$</td>
+              </tr>
+              <tr>
+                <td>完整方案 $-$ <code>Kimi-Audio-7B</code>（$\alpha = 0.10$）</td>
+                <td>$+42.1\ [+35.6,\ +48.8]$</td>
+                <td>$+35.5\ [+28.1,\ +42.7]$</td>
+                <td>$+23.8\ [+16.7,\ +30.8]$</td>
+                <td>显著优于语音多模态底座</td>
+              </tr>
+              <tr>
+                <td>结果奖励 GRPO $-$ 阶段一有监督微调</td>
+                <td>$+5.5\ [+2.9,\ +8.3]$</td>
+                <td>$+6.7\ [+4.3,\ +9.0]$</td>
+                <td>$+13.3\ [+8.8,\ +18.3]$</td>
+                <td>强化学习三库均为正增益</td>
+              </tr>
+              <tr>
+                <td>受控词表槽位解码净增（$\alpha = 0.10$）</td>
+                <td>$+17.6\ [+12.9,\ +22.1]$</td>
+                <td>$+11.0\ [+7.4,\ +14.6]$</td>
+                <td>$+3.3\ [+1.2,\ +5.8]$</td>
+                <td>$412$ 条词表外词形全量恢复</td>
+              </tr>
+              <tr>
+                <td>$\alpha = 0.05$：声学解冻与反事实微调</td>
+                <td>$40.2\%$ ($f_0 = 5.0\%$)</td>
+                <td>$27.9\%$ ($f_0 = 3.3\%$)</td>
+                <td>$11.2\%$ ($f_0 = 0.0\%$)</td>
+                <td>均值 $26.4\%$，实测 $f_0 = 2.8\%$</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>$\alpha = 0.05$：完整方案（本工作）</td>
+                <td><strong>$43.6\%$</strong> ($f_0 = 6.7\%$)</td>
+                <td><strong>$33.6\%$</strong> ($f_0 = 5.0\%$)</td>
+                <td><strong>$27.1\%$</strong> ($f_0 = 5.0\%$)</td>
+                <td>均值 <strong>$34.7\%$</strong> ($+8.3\,\mathrm{pp}$)，实测 $f_0 = 5.6\%$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-6">
+        <h2>6. 同文本反事实声学验证</h2>
+        <p>为检验模型是否依赖台词转折词进行推理，我们在 <code>TED-TTS</code> 中构造 $60$ 对具有完全相同文本转写和同一说话人音色的配对语料，定义净声学检出率为</p>
+        <div class="math-block">$$\Delta_{\mathrm{CF}} = \mathrm{TPR}_{\mathrm{shift}} - \mathrm{FPR}_{\mathrm{const}},$$</div>
+        <p>其中 $\mathrm{TPR}_{\mathrm{shift}}$ 为声学转换样本的正确检出率，$\mathrm{FPR}_{\mathrm{const}}$ 为同文本稳态样本复刻原转换版标签序列的假阳性率。</p>
+
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 4 · TED-TTS 60 对同文本反事实净声学检出率</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig3_counterfactual.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig3_counterfactual.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig3_counterfactual.png" alt="TED-TTS 60 对同文本反事实净声学检出率">
+          <figcaption><strong>图 4.</strong> <code>TED-TTS</code> 基准 $60$ 对同文本反事实配对净声学检出率（误差棒为 $95\%$ 置信区间）。原生零样本底座的净检出均为负值；仅训练语言侧 LoRA 且无门控时复刻率达到 $53.3\%$（$\Delta_{\mathrm{CF}} = +5.0\,\mathrm{pp}$）；本工作完整方案将语义复刻压低至 $5.0\%$，并取得 $+30.0\,\mathrm{pp}$ 净声学检出。</figcaption>
+        </figure>
+
+        <p class="table-caption"><strong>表 7.</strong> <code>TED-TTS</code> 同文本反事实审计与域外标签 <code>fear</code> 幻觉误报统计。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型配置阶段</th>
+                <th>文本语义复刻率</th>
+                <th>同文本反事实净检出 $\Delta_{\mathrm{CF}}$</th>
+                <th>域外标签 <code>fear</code> 误报样本数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Qwen2.5-Omni-7B</code>（零样本）</td>
+                <td>$0.0\%$</td>
+                <td>$-3.3\,\mathrm{pp}$</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>仅语言侧 LoRA（无门控）</td>
+                <td>$53.3\%$</td>
+                <td>$+5.0\,\mathrm{pp}$</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>仅语言侧 LoRA 与保形门控</td>
+                <td>$8.3\%$</td>
+                <td>$+3.3\,\mathrm{pp}$</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>声学顶层解冻与反事实微调</td>
+                <td>$0.0\%$</td>
+                <td>$+16.7\,\mathrm{pp}$</td>
+                <td>$11$</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>韵律验证与子群均衡 GRPO（完整方案）</td>
+                <td><strong>$5.0\%$</strong></td>
+                <td><strong>$+30.0\,\mathrm{pp}$</strong></td>
+                <td><strong>$12$</strong>（较 $26$ 下降 $54\%$）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-7">
+        <h2>7. 边界定位精度、跨窗串音机制诊断与 <code>MELD</code> 自然对白专项增强</h2>
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 5 · 四库时域定位精度与跨窗声学混叠诊断</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig4_localization_and_bleed.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig4_localization_and_bleed.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig4_localization_and_bleed.png" alt="四库时域定位精度与跨窗声学混叠诊断">
+          <figcaption><strong>图 5.</strong> 时域定位精度与残余错题归因诊断。（a）四套基准上的片段交并比 $\mathrm{mIoU}$ 均达到 $74.8\%$ 至 $77.9\%$，变点中位时间误差仅为 $0.07\,\mathrm{s}$ 至 $0.16\,\mathrm{s}$；（b）在后半段标签判错样本中，<code>CREMA-P2</code>、<code>MELD</code> 与 <code>TED-TTS</code> 分别有 $28.3\%$、$29.3\%$ 与 $67.5\%$ 将首段真值情绪复刻至第二段预测（明显高于 $16.7\%$ 均匀随机基线），揭示了音频编码器全局表征串音与自然对白 <code>neutral</code> 类别偏斜两类瓶颈。</figcaption>
+        </figure>
+
+        <figure class="academic-fig">
+          <div class="fig-toolbar">
+            <span>图 6 · MELD 少数类重平衡、时间槽合规与全校准集分层估计</span>
+            <span class="fig-links">
+              <button type="button" class="fig-chip zoom-trigger" data-src="assets/fig5_meld_rebalance_and_calibration.png">放大全图</button>
+              <a class="fig-chip" href="assets/fig5_meld_rebalance_and_calibration.pdf" target="_blank" rel="noopener">矢量 PDF</a>
+            </span>
+          </div>
+          <img src="assets/fig5_meld_rebalance_and_calibration.png" alt="MELD 少数类重平衡、时间槽合规与全校准集分层估计">
+          <figcaption><strong>图 6.</strong> 自然情景剧 <code>MELD</code> 类别重平衡增强与机制探针结果。（a）在由 $3{,}550$ 条非重叠配对构成的平衡池中将 <code>MELD</code> 的 <code>neutral</code> 占比由近 $50\%$ 下调至 $28.81\%$ 并均衡少数类样本后，公共四类在 $\alpha = 0.10$ 保形门控下的双情绪有序全对率由 $3.4\%$ 提升至 $11.7\%$（整簇配对净增 $+8.3\ [+4.1,\ +13.6]\,\mathrm{pp}$），联合准确率升至 $23.8\%$，开放双段全对率与 $\mathrm{Duration\ F1}$ 分别达到 $36.6\%$ 与 $50.3\%$；（b）启用推理期单调时间槽位掩码后，四库共 $1{,}620$ 条预测实现 $100.0\%$ 单调时间戳语法合规；将全部 $305$ 条稳态样本分层等权纳入校准分位点估计后，相比每簇单条抽样在 <code>RAVDESS</code> 与 <code>CREMA-P2</code> 上分别再提升 $+4.0\,\mathrm{pp}$ 与 $+2.7\,\mathrm{pp}$；对 $28$ 层语言解码器实施投影后音频特征双向分窗强干预测试证实，扰动对侧窗口投影特征时本侧 logits 最大变化严格为 $0.000000$，由此证实残余跨段串音产生于进入解码器之前的 $32$ 层音频编码器全局自注意力混合。</figcaption>
+        </figure>
+
+        <p class="table-caption"><strong>表 8.</strong> <code>MELD</code> 自然情景剧（公共 $4$ 类）重平衡专项实验结果、联合准确率与时间槽合规率。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>实验方案（<code>MELD</code> 公共 $4$ 类）</th>
+                <th>开放 $\mathrm{Duration\ F1}$</th>
+                <th>开放双段全对率</th>
+                <th>$\alpha = 0.10$ 校准全对率</th>
+                <th>校准联合准确率</th>
+                <th>时间槽位合规率</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Qwen2.5-Omni-7B</code>（零样本）</td>
+                <td>$34.1\%$</td>
+                <td>$2.8\%$</td>
+                <td>$2.8\%$</td>
+                <td>$10.6\%$</td>
+                <td>$52.6\%$</td>
+              </tr>
+              <tr>
+                <td>通用主方案（韵律验证与子群均衡 GRPO）</td>
+                <td>$42.6\%$</td>
+                <td>$26.9\%$</td>
+                <td>$3.4\%$</td>
+                <td>$14.3\%$</td>
+                <td>$92.5\%$</td>
+              </tr>
+              <tr>
+                <td>类别重平衡有监督微调（<code>neutral</code> 占 $28.81\%$）</td>
+                <td>$45.3\%$</td>
+                <td>$33.1\%$</td>
+                <td>$9.0\%$</td>
+                <td>$20.1\%$</td>
+                <td><strong>$100.0\%$</strong></td>
+              </tr>
+              <tr>
+                <td>类别重平衡与结果奖励 GRPO</td>
+                <td><strong>$50.3\%$</strong></td>
+                <td><strong>$36.6\%$</strong></td>
+                <td>$4.1\%$</td>
+                <td>$18.5\%$</td>
+                <td><strong>$100.0\%$</strong></td>
+              </tr>
+              <tr class="row-highlight">
+                <td>类别重平衡与句内均衡 GRPO</td>
+                <td>$47.3\%$</td>
+                <td>$34.5\%$</td>
+                <td><strong>$11.7\%$</strong>（$+8.3\ [+4.1,\ +13.6]$）</td>
+                <td><strong>$23.8\%$</strong> ($f_0 = 4.5\%$)</td>
+                <td><strong>$100.0\%$</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="appendix-a">
+        <h2>附录 A. 数学形式化与统计保证</h2>
+
+        <h3 id="app-a1">A.1 问题定义与结构化输出空间</h3>
+        <p>给定单声道 $16\,\mathrm{kHz}$ 纯音频输入 $X$（总时长为 $D\,\mathrm{s}$，不包含文本转写与视觉帧），句内情绪转换识别可形式化为二元复合假设检验与时序结构预测问题：</p>
+        <div class="math-block">$$H_0:\ C = 0,\quad \Omega = [0, D],\quad z_0 \in \mathcal{Y},$$</div>
+        <div class="math-block">$$H_1:\ C = 1,\quad \Omega_1 = [s_1, e_1],\quad \Omega_2 = [s_2, e_2],\quad 0 \le s_1 < e_1 \le s_2 < e_2 \le D,\quad (z_1, z_2) \in \mathcal{Y}^2,\ z_1 \ne z_2.$$</div>
+        <p>其中情感标签空间为</p>
+        <div class="math-block">$$\mathcal{Y} = \{\texttt{anger},\ \texttt{disgust},\ \texttt{fear},\ \texttt{happiness},\ \texttt{neutral},\ \texttt{sadness},\ \texttt{surprise}\}, \qquad |\mathcal{Y}| = 7.$$</div>
+        <p>连续时间轴按步长 $\Delta t = 0.25\,\mathrm{s}$ 离散化为原子时间戳词表</p>
+        <div class="math-block">$$\mathcal{G} = \{\texttt{&lt;|0.00|&gt;},\ \texttt{&lt;|0.25|&gt;},\ \dots,\ \texttt{&lt;|40.00|&gt;}\}, \qquad |\mathcal{G}| = 161,$$</div>
+        <p>其量化映射定义为 $q(t) = \operatorname{clip}\!\big(0.25\,\operatorname{round}(t / 0.25),\ 0,\ 40\big)$。</p>
+
+        <h3 id="app-a2">A.2 跨段标签遮蔽的四维注意力掩码与参数化分解</h3>
+        <p>在主干参数冻结条件下，模块低秩适应修正定义为</p>
+        <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad B \in \mathbb{R}^{d_{\mathrm{out}} \times r},\ A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\ r = 16,\ \alpha_{\mathrm{LoRA}} = 32.$$</div>
+        <p>对于深度为 $L = 28$ 层的自回归语言解码器，若仅在顶层遮蔽第二段情绪预测位 $\texttt{pos}(z_2)$ 对首段标签位 $\texttt{pos}(z_1)$ 的注意力，两者之间的过渡占位词元（如分隔符与时间戳词元）仍可在浅层读取 $z_1$ 并经由残差流向后传递，产生跨段标签先验泄漏。</p>
+        <p>为此，在辅助无偏前向通道中，保持音频编码器输出特征 $\mathbf{H}_{\mathrm{aud}}$ 与位置编码完全不变，并在全部解码层 $l \in \{0,\dots,27\}$ 上施加四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$：</p>
+        <div class="math-block">$$M_{q, c} = \begin{cases} -\infty, & c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}\ \land\ q > c, \\ 0, & \text{otherwise}, \end{cases} \qquad \mathrm{Attention}(Q, K, V) = \mathrm{Softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right) V.$$</div>
+        <p>此处 $\mathcal{C}_{z_1}$ 与 $\mathcal{C}_{\Delta}$ 分别对应首段情绪标签与韵律属性字段所在的键值列索引。当 $M_{q,c} = -\infty$ 时，对应的注意力权重严格为零。设由该掩码前向通道读出的两段合法七类归一化后验分布为 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，在优化器第 $0$ 步篡改输入序列首段标签词元时，第二段预测位对数几率（logits）的最大绝对变化在无掩码对照下为 $4.250000$，而在启用四维掩码后严格为 $0.000000$。</p>
+
+        <h3 id="app-a3">A.3 时序指数倾斜损失与逐样本误差上界</h3>
+        <p>记两段情感标签在掩码通道下的字段总负对数似然分别为 $a = \ell_1^{\mathrm{mask}} \ge 0$ 与 $b = \ell_2^{\mathrm{mask}} \ge 0$，令差值为 $d = a - b$，均值为 $m = \frac{a + b}{2}$，临界交叉熵常数为 $h = \log 2$。</p>
+        <p>若采用二次方差惩罚目标 $L_{\mathrm{hard},2}(a, b) = m + \lambda d^2$（$\lambda > 0$），则偏导数较小项为 $\min(\partial_a L_{\mathrm{hard},2}, \partial_b L_{\mathrm{hard},2}) = \frac{1}{2} - 2\lambda |d|$。当 $|d| > \frac{1}{4\lambda}$ 时，损失较小分段将进入负梯度区域。为保证双段梯度权重恒正且聚焦于较弱分段，定义逆温度为 $\beta > 0$ 的时序指数倾斜损失：</p>
+        <div class="math-block">$$L_\beta(a, b) = \frac{1}{\beta}\log\frac{e^{\beta a} + e^{\beta b}}{2}.$$</div>
+        <p>其梯度、曲率矩阵与渐近展开满足以下三条性质：</p>
+        <ol class="math-list">
+          <li>两段权重分别为 $w_1 = \partial_a L_\beta = \sigma(\beta d) \in (0, 1)$ 与 $w_2 = \partial_b L_\beta = 1 - w_1 \in (0, 1)$，全程严格为正。</li>
+          <li>二阶海森矩阵为半正定矩阵：
+            <div class="math-block">$$\nabla_{(a,b)}^2 L_\beta = \beta w_1 w_2 \begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix} \succeq 0.$$</div>
+          </li>
+          <li>在 $|\beta d| \ll 1$ 处泰勒展开可得 $L_\beta = m + \frac{\beta}{8} d^2 + O(\beta^3 d^4)$。</li>
+        </ol>
+        <p>进一步令事件 $E_{\mathrm{lab}}$ 表示序列至少答错一段情感标签，定义阈值 $c_\beta = L_\beta(h, 0) = \frac{1}{\beta}\log\frac{1 + 2^\beta}{2} \in \left(\frac{h}{2}, h\right)$。由于贪心解码错选任一错误标签时，真实标签概率必不超过 $\frac{1}{2}$，从而 $\max(a, b) \ge h$，由 $L_\beta$ 的单调性与对称性逐样本成立：</p>
+        <div class="math-block">$$\mathbb{I}\{E_{\mathrm{lab}}\} \le \mathbb{I}\{L_\beta(a, b) \ge c_\beta\} \le \min\!\left(1,\ \frac{L_\beta(a, b)}{c_\beta}\right) \le \min\!\left(1,\ \frac{a + b}{h}\right).$$</div>
+        <p>第一阶段训练的复合损失函数在微批 $\mathcal{B}$ 上定义为量纲均衡的五项加权和：</p>
+        <div class="math-block">$$\mathcal{L}_{\mathrm{total}}(\mathcal{B}) = 1.5\,\overline{\mathcal{L}}_{\mathrm{chg}}(\mathcal{B}) + 1.0\,\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) + 1.0\,\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{time}}^{\mathrm{dist}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{seq}}^{\mathrm{fmt}}(\mathcal{B}),$$</div>
+        <p>其中 $\mathcal{L}_{\mathrm{chg}}$ 为切换判别二分类交叉熵，$\mathcal{L}_{\mathrm{rank}}$ 为互补配对样本间的逻辑排序边际损失：</p>
+        <div class="math-block">$$\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+, i^-) \in \mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
+
+        <h3 id="app-a4">A.4 物理韵律验证与组内相对策略优化（GRPO）</h3>
+        <p>第二阶段从第一阶段权重热启动，音频编码器仅前向一次以共享特征，解码器针对每条样本 $X_i$ 按温度 $T \in \{0, 0.85, 1.20\}$ 采样 $K = 6$ 条满足单调时间网格约束（$0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le D$）的完整轨迹 $\{o_{i,1}, \dots, o_{i,6}\}$。每条轨迹的总奖励由三部分构成：</p>
+        <ol class="math-list">
+          <li><strong>端到端结果与边界奖励：</strong>对 $H_1$ 样本联合奖励有序全对与两段平均时间交并比 $\overline{\mathrm{IoU}}(\hat{\Omega}, \Omega^*)$；对 $H_0$ 样本奖励单情绪正确判别，并对假阳性分割施加面向目标误报率 $\alpha$ 的动态对偶乘子惩罚 $\lambda_{\mathrm{FP}}^{(t)}$。</li>
+          <li><strong>波形物理韵律验证与反事实惩罚：</strong>直接由音频波形测算两段间半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$ 与短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$，结合音频编码器投影前窗口均值特征的余弦距离 $d_{\mathrm{cos}} = \frac{1}{2}\big(1 - \cos(\bar{h}_{\hat{\Omega}_1}, \bar{h}_{\hat{\Omega}_2})\big)$，合成客观韵律一致分 $R_{\mathrm{pros}}(o, X_i) = 0.6\,r_\Delta(o, X_i) + 0.4\,\psi_{C_i}(d_{\mathrm{cos}}(o)) \in [0, 1]$。依组内合格轨迹集 $\mathcal{G}^+$ 与不合格轨迹集 $\mathcal{G}^-$ 构造可信度门控系数
+            <div class="math-block">$$\tau(X_i) = \min\!\big(1,\ \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big),$$</div>
+            并额外叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}(o, X_i)$ 奖励；对于同文本稳态样本复刻切换版第二段情绪标签的行为施加 $-0.60$ 惩罚。
+          </li>
+          <li><strong>句内倾斜分布与子群动态正权重：</strong>对 $H_1$ 两段密集得分 $(r_1, r_2)$ 采用倾斜软极小聚合
+            <div class="math-block">$$R_{\mathrm{tilt}}(r_1, r_2) = -\frac{1}{\beta_r}\log\!\left(\frac{e^{-\beta_r r_1} + e^{-\beta_r r_2}}{2}\right), \qquad \beta_r = 1.5,$$</div>
+            并按 $6$ 个（语料域 $\times$ 性别）子群的历史错误率更新全正动态权重 $w_g^{(t)} > 0$。
+          </li>
+        </ol>
+        <p>组内标准化优势函数为</p>
+        <div class="math-block">$$\hat{A}_{i,k} = \frac{R(o_{i,k}, X_i) - \frac{1}{K}\sum_{j=1}^K R(o_{i,j}, X_i)}{\max\!\big(\mathrm{std}(\{R(o_{i,j}, X_i)\}_{j=1}^K),\ 0.15\big)},$$</div>
+        <p>同时以冻结第一阶段适配器为参考策略施加 $\beta_{\mathrm{KL}} = 0.05$ 的库尔贝克-莱布勒散度（KL）正则约束。</p>
+
+        <h3 id="app-a5">A.5 说话人簇加权保形门控校准</h3>
+        <p>设独立留出的单情绪稳态校准集包含 $M$ 个互不相交的说话人或场景簇（合计 $305$ 条稳态样本，$95$ 个簇），第 $m$ 簇有 $n_m$ 条校准录音。为避免样本量较大的说话人主导阈值估计，对第 $m$ 簇第 $j$ 条校准样本赋予簇反比权重 $\omega_{m,j} = \frac{1}{M n_m}$，满足 $\sum_{j=1}^{n_m} \omega_{m,j} = \frac{1}{M}$ 且总和为 $1$。</p>
+        <p>变点非符合度检验统计量由切换判别位预测对数几率与两段掩码后验异类对数几率组合而成。在指定目标误报率 $\alpha \in \{0.10, 0.05\}$ 下，计算校准集加权经验 $(1 - \alpha)$ 上分位数 $\hat{q}_{1-\alpha}$。推理阶段执行确定性门控决策：</p>
+        <div class="math-block">$$G_\alpha(X) = \mathbb{I}\{T(X) > \hat{q}_{1-\alpha}\},$$</div>
+        <p>当 $G_\alpha(X) = 1$ 时输出联合后验最大的互异双情绪有序对 $(\hat{z}_1^*, \hat{z}_2^*) = \arg\max_{y_1 \ne y_2} p_1^{\mathrm{mask}}(X)[y_1]\,p_2^{\mathrm{mask}}(X)[y_2]$；当 $G_\alpha(X) = 0$ 时按两段预测时长比例加权融合 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，输出整句单情感类别 $\hat{z}_0^*$。在独立簇可交换性条件下，未见测试簇上的期望稳态假阳性分割率受控于目标误报率 $\alpha$。</p>
+      </section>
+
+      <section id="sec-8">
+        <h2>8. 原始数据、图表文件与参考文献</h2>
+        <p class="table-caption"><strong>表 9.</strong> 仓库内置原始实验 CSV 数据与矢量图表资源索引。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>资源类型</th>
+                <th>文件说明</th>
+                <th>直接打开 / 下载</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>指标明细</td>
+                <td>四库主实验与消融指标（<code>main_four_benchmarks_ablation_metrics.csv</code>）</td>
+                <td><a href="data/main_four_benchmarks_ablation_metrics.csv" target="_blank" rel="noopener">下载 CSV</a></td>
+              </tr>
+              <tr>
+                <td>校准审计</td>
+                <td>主实验说话人簇保形校准与理论审计（<code>main_conformal_and_theory_audit.csv</code>）</td>
+                <td><a href="data/main_conformal_and_theory_audit.csv" target="_blank" rel="noopener">下载 CSV</a></td>
+              </tr>
+              <tr>
+                <td><code>MELD</code> 实验</td>
+                <td><code>MELD</code> 重平衡、时间槽合规与分窗探针指标（<code>meld_rebalance_and_window_probe_metrics.csv</code>）</td>
+                <td><a href="data/meld_rebalance_and_window_probe_metrics.csv" target="_blank" rel="noopener">下载 CSV</a></td>
+              </tr>
+              <tr>
+                <td><code>MELD</code> 校准</td>
+                <td><code>MELD</code> 重平衡后保形校准审计（<code>meld_rebalance_conformal_audit.csv</code>）</td>
+                <td><a href="data/meld_rebalance_conformal_audit.csv" target="_blank" rel="noopener">下载 CSV</a></td>
+              </tr>
+              <tr>
+                <td>矢量图包</td>
+                <td>图 1–图 6 出版级矢量 PDF（<code>assets/fig0</code>–<code>fig5.pdf</code>）</td>
+                <td>
+                  <a href="assets/fig0_raw_llm_baselines.pdf" target="_blank" rel="noopener">图 1</a> ·
+                  <a href="assets/fig1_four_benchmarks.pdf" target="_blank" rel="noopener">图 2</a> ·
+                  <a href="assets/fig2_ablation_and_pareto.pdf" target="_blank" rel="noopener">图 3</a> ·
+                  <a href="assets/fig3_counterfactual.pdf" target="_blank" rel="noopener">图 4</a> ·
+                  <a href="assets/fig4_localization_and_bleed.pdf" target="_blank" rel="noopener">图 5</a> ·
+                  <a href="assets/fig5_meld_rebalance_and_calibration.pdf" target="_blank" rel="noopener">图 6</a>
+                </td>
+              </tr>
+              <tr>
+                <td>Markdown 源稿</td>
+                <td>仓库首页与数学附录原始 Markdown 文档</td>
+                <td>
+                  <a href="README.md" target="_blank" rel="noopener">README.md</a> ·
+                  <a href="docs/mathematical_formulation_and_proofs.md" target="_blank" rel="noopener">mathematical_formulation_and_proofs.md</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>参考文献</h3>
+        <ul class="ref-list">
+          <li><strong>Mohamed, M., Hansen, J. H. L., &amp; Tan, Z.-H. (2026).</strong> <em>Finding Emotions Where They Belong: Rethinking Audio Emotion Recognition through Masked Temporal Affective Grounding.</em> <a href="https://arxiv.org/abs/2609.32804v1" target="_blank" rel="noopener">arXiv:2609.32804</a></li>
+          <li><strong>Pang, J., et al. (2026).</strong> <em>Minimax-Gap Balanced Training for Multilingual Speech Emotion Recognition.</em> <em>Interspeech 2026.</em> <a href="https://arxiv.org/abs/2603.21050v3" target="_blank" rel="noopener">arXiv:2603.21050</a></li>
+          <li><strong>Wang, D., Liu, S., Meng, H., et al. (2026).</strong> <em>EmotionThinker: Prosody-Aware Reasoning and Reinforcement Learning for Speech Emotion Recognition.</em> <em>ICLR 2026.</em> <a href="https://arxiv.org/abs/2601.15668v2" target="_blank" rel="noopener">arXiv:2601.15668</a></li>
+        </ul>
+      </section>
+
+      <footer class="doc-footer">
+        <span>仓库：<code>SuranCHEN/pure-audio-emotion-shift</code></span>
+        <span>全部公式由 KaTeX 0.16.11 实时排版渲染</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <img id="lightbox-img" src="" alt="放大预览图片">
+    <div class="lightbox-bar">
+      <span id="lightbox-caption"></span>
+      <button type="button" class="lightbox-close" id="lightbox-close">关闭 (Esc)</button>
+    </div>
+  </div>
+
+  <script defer src="assets/vendor/katex/katex.min.js"
+          onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js';"></script>
+  <script defer src="assets/vendor/katex/contrib/auto-render.min.js"
+          onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js';"></script>
+  <script>
+    (function () {
+      function initMath() {
+        if (typeof renderMathInElement === "function") {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+            throwOnError: false,
+            strict: false
+          });
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        if (!initMath()) {
+          var attempts = 0;
+          var timer = setInterval(function () {
+            attempts += 1;
+            if (initMath() || attempts > 40) {
+              clearInterval(timer);
+            }
+          }, 120);
+        }
+
+        // Mobile TOC toggle
+        var mobileBtn = document.getElementById("mobile-toc-btn");
+        var mobileDrawer = document.getElementById("mobile-drawer");
+        if (mobileBtn && mobileDrawer) {
+          mobileBtn.addEventListener("click", function () {
+            var isOpen = mobileDrawer.classList.toggle("open");
+            mobileBtn.setAttribute("aria-expanded", String(isOpen));
+          });
+          mobileDrawer.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("click", function () {
+              mobileDrawer.classList.remove("open");
+              mobileBtn.setAttribute("aria-expanded", "false");
+            });
+          });
+        }
+
+        // Print button
+        var printBtn = document.getElementById("print-btn");
+        if (printBtn) {
+          printBtn.addEventListener("click", function () {
+            window.print();
+          });
+        }
+
+        // Sidebar scroll-spy
+        var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".sidebar .toc-link"));
+        var targetIds = tocLinks
+          .map(function (a) { return a.getAttribute("href"); })
+          .filter(function (h) { return h && h.charAt(0) === "#"; })
+          .map(function (h) { return h.slice(1); });
+
+        function setActive(id) {
+          tocLinks.forEach(function (link) {
+            if (link.getAttribute("href") === "#" + id) {
+              link.classList.add("active");
+            } else {
+              link.classList.remove("active");
+            }
+          });
+        }
+
+        if ("IntersectionObserver" in window) {
+          var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                setActive(entry.target.id);
+              }
+            });
+          }, { rootMargin: "-12% 0px -75% 0px", threshold: 0 });
+
+          targetIds.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) observer.observe(el);
+          });
+        }
+
+        // Lightbox
+        var lightbox = document.getElementById("lightbox");
+        var lbImg = document.getElementById("lightbox-img");
+        var lbCap = document.getElementById("lightbox-caption");
+        var lbClose = document.getElementById("lightbox-close");
+
+        function openLightbox(src, caption) {
+          lbImg.src = src;
+          lbCap.textContent = caption || "";
+          lightbox.classList.add("open");
+        }
+
+        function closeLightbox() {
+          lightbox.classList.remove("open");
+          lbImg.src = "";
+        }
+
+        document.querySelectorAll("figure.academic-fig img").forEach(function (img) {
+          img.addEventListener("click", function () {
+            var fig = img.closest("figure");
+            var cap = fig ? fig.querySelector("figcaption") : null;
+            openLightbox(img.getAttribute("src"), cap ? cap.textContent : img.alt);
+          });
+        });
+
+        document.querySelectorAll(".zoom-trigger").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var fig = btn.closest("figure");
+            var cap = fig ? fig.querySelector("figcaption") : null;
+            openLightbox(btn.getAttribute("data-src"), cap ? cap.textContent : "");
+          });
+        });
+
+        if (lbClose) lbClose.addEventListener("click", closeLightbox);
+        if (lightbox) {
+          lightbox.addEventListener("click", function (e) {
+            if (e.target === lightbox) closeLightbox();
+          });
+        }
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && lightbox.classList.contains("open")) {
+            closeLightbox();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
