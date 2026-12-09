@@ -371,8 +371,8 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13.6px;
-      line-height: 1.48;
+      font-size: 13px;
+      line-height: 1.45;
       font-variant-numeric: tabular-nums;
       background: var(--surface);
     }
@@ -381,10 +381,11 @@
       background: #f8fafc;
       color: var(--text-heading);
       font-weight: 700;
-      padding: 9px 11px;
+      padding: 8px 8px;
       border-bottom: 2px solid var(--border-strong);
       text-align: center;
-      white-space: nowrap;
+      white-space: normal;
+      line-height: 1.35;
     }
 
     thead th:first-child,
@@ -393,7 +394,7 @@
     }
 
     tbody td {
-      padding: 8.5px 11px;
+      padding: 7.5px 8px;
       border-bottom: 1px solid var(--border);
       text-align: center;
       vertical-align: middle;
@@ -681,11 +682,11 @@
             <thead>
               <tr>
                 <th>评测指标 / 测试基准</th>
-                <th>训练前：原版底座</th>
-                <th>基线：仅语言侧 LoRA</th>
-                <th>阶段一：跨段遮蔽微调</th>
-                <th class="col-after">训练后：我的完整方案</th>
-                <th>训练前后净提升 ($\Delta$)</th>
+                <th>训练前<br>原版底座</th>
+                <th>基线<br>仅语言侧 LoRA</th>
+                <th>阶段一<br>跨段遮蔽微调</th>
+                <th class="col-after">训练后<br>我的完整方案</th>
+                <th>训练前后<br>净提升 ($\Delta$)</th>
               </tr>
             </thead>
             <tbody>
