@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>纯音频单句双情绪识别与时序定位实验报告 | 训练方案与实验结果</title>
+  <title>纯音频单句双情绪识别与时序定位 | 方法与实验文档</title>
   <link id="katex-css" rel="stylesheet" href="assets/vendor/katex/katex.min.css"
         onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css';">
   <style>
@@ -639,19 +639,19 @@
 </head>
 <body>
   <header class="mobile-bar">
-    <span class="mobile-bar-title">纯音频单句双情绪识别与时序定位实验报告</span>
+    <span class="mobile-bar-title">纯音频单句双情绪识别与时序定位</span>
     <button type="button" class="mobile-toc-toggle" id="mobile-toc-btn" aria-expanded="false">章节目录</button>
   </header>
   <nav class="mobile-drawer" id="mobile-drawer" aria-label="移动端章节目录">
     <ul class="toc-list">
       <li><a class="toc-link" href="#overview">研究概览与核心指标</a></li>
       <li><a class="toc-link" href="#sec-1">1. 开源多模态底座零样本基线</a></li>
-      <li><a class="toc-link" href="#sec-2">2. 数据构造与零泄露划分</a></li>
-      <li><a class="toc-link" href="#sec-3">3. 模型微调架构与 LoRA 挂载细节</a></li>
-      <li><a class="toc-link" href="#sec-4">4. 两阶段训练流程与完整超参数</a></li>
-      <li><a class="toc-link" href="#sec-5">5. 四库主结果与分阶段消融</a></li>
+      <li><a class="toc-link" href="#sec-2">2. 实验基准与评测划分</a></li>
+      <li><a class="toc-link" href="#sec-3">3. 模型架构与分层 LoRA 设计</a></li>
+      <li><a class="toc-link" href="#sec-4">4. 两阶段训练目标与算法细节</a></li>
+      <li><a class="toc-link" href="#sec-5">5. 四库主结果与模块消融</a></li>
       <li><a class="toc-link" href="#sec-6">6. 同文本反事实声学验证</a></li>
-      <li><a class="toc-link" href="#appendix-a">附录 A. 数学形式化与统计保证</a></li>
+      <li><a class="toc-link" href="#appendix-a">附录 A. 训练目标数学形式化</a></li>
       <li><a class="toc-link" href="#sec-7">7. 实验数据与参考文献</a></li>
     </ul>
   </nav>
@@ -659,35 +659,35 @@
   <div class="layout">
     <aside class="sidebar" aria-label="文档章节导航">
       <div class="brand">
-        <span class="brand-tag">单句双情绪识别 · 训练与评测文档</span>
-        <p class="brand-title">纯音频单句双情绪识别与时序定位实验报告</p>
+        <span class="brand-tag">单句双情绪识别 · 方法与结果</span>
+        <p class="brand-title">纯音频单句双情绪识别与时序定位</p>
       </div>
 
-      <div class="toc-group-label">研究内容与训练细节</div>
+      <div class="toc-group-label">正文内容</div>
       <ul class="toc-list" id="desktop-toc">
         <li><a class="toc-link active" href="#overview">研究概览与核心结果</a></li>
-        <li><a class="toc-link" href="#sec-1">1. 零样本底座基线与选型</a></li>
-        <li><a class="toc-link" href="#sec-2">2. 数据拼接与四向零泄露</a></li>
+        <li><a class="toc-link" href="#sec-1">1. 开源底座零样本基线</a></li>
+        <li><a class="toc-link" href="#sec-2">2. 实验基准与评测划分</a></li>
         <li><a class="toc-link" href="#sec-3">3. 分层冻结与 LoRA 架构</a></li>
-        <li><a class="toc-link toc-sub" href="#sec-3-1">3.1 时序模板与离散词表</a></li>
-        <li><a class="toc-link toc-sub" href="#sec-3-2">3.2 245 模块 LoRA 挂载</a></li>
-        <li><a class="toc-link" href="#sec-4">4. 两阶段训练流程与超参</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-3-1">3.1 结构化时序输出表示</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-3-2">3.2 分层低秩适应配置</a></li>
+        <li><a class="toc-link" href="#sec-4">4. 两阶段训练与算法细节</a></li>
         <li><a class="toc-link toc-sub" href="#sec-4-1">4.1 阶段一：遮蔽反事实微调</a></li>
         <li><a class="toc-link toc-sub" href="#sec-4-2">4.2 阶段二：物理韵律 GRPO</a></li>
-        <li><a class="toc-link toc-sub" href="#sec-4-3">4.3 完整超参与选模校准</a></li>
-        <li><a class="toc-link" href="#sec-5">5. 四库主结果与正交消融</a></li>
+        <li><a class="toc-link toc-sub" href="#sec-4-3">4.3 训练超参数与推理校准</a></li>
+        <li><a class="toc-link" href="#sec-5">5. 四库主结果与模块消融</a></li>
         <li><a class="toc-link" href="#sec-6">6. 同文本反事实声学验证</a></li>
       </ul>
 
-      <div class="toc-group-label">数学推导与数据索引</div>
+      <div class="toc-group-label">数学推导与参考文献</div>
       <ul class="toc-list">
-        <li><a class="toc-link" href="#appendix-a">附录 A. 数学形式化与证明</a></li>
+        <li><a class="toc-link" href="#appendix-a">附录 A. 数学形式化与性质</a></li>
         <li><a class="toc-link toc-sub" href="#app-a1">A.1 问题定义与输出空间</a></li>
         <li><a class="toc-link toc-sub" href="#app-a2">A.2 四维掩码与参数分解</a></li>
         <li><a class="toc-link toc-sub" href="#app-a3">A.3 指数倾斜损失与误差界</a></li>
         <li><a class="toc-link toc-sub" href="#app-a4">A.4 物理韵律验证与 GRPO</a></li>
         <li><a class="toc-link toc-sub" href="#app-a5">A.5 说话人簇保形校准</a></li>
-        <li><a class="toc-link" href="#sec-7">7. 数据下载与参考文献</a></li>
+        <li><a class="toc-link" href="#sec-7">7. 实验数据与参考文献</a></li>
       </ul>
 
       <div class="sidebar-actions">
@@ -699,16 +699,15 @@
     <main class="main">
       <header class="doc-header" id="overview">
         <div class="doc-kicker">PURE-AUDIO SINGLE-UTTERANCE DUAL-EMOTION RECOGNITION &amp; TEMPORAL LOCALIZATION</div>
-        <h1>纯音频单句双情绪识别与时序定位实验报告</h1>
-        <p class="doc-subtitle">基于 <code>Qwen2.5-Omni-7B</code> 分层低秩微调与物理韵律强化学习的训练方案及四库评测结果</p>
+        <h1>纯音频单句双情绪识别与时序定位</h1>
+        <p class="doc-subtitle">基于 <code>Qwen2.5-Omni-7B</code> 分层低秩微调与物理韵律强化学习的训练方法及四库评测结果</p>
         <div class="meta-pills">
-          <span class="pill">$16\,\mathrm{kHz}$ 单声道纯音频</span>
-          <span class="pill">可训参数 $44.55\,\mathrm{M}$（$0.6\%$）</span>
-          <span class="pill">单卡 RTX 4090 显存 $21.3$–$22.5\,\mathrm{GB}$</span>
-          <span class="pill">四库冻结盲测 $N = 1{,}620$</span>
-          <span class="pill">簇保形门控 $\alpha = 0.10 / 0.05$</span>
+          <span class="pill">$16\,\mathrm{kHz}$ 纯音频输入</span>
+          <span class="pill">分层 LoRA 微调 ($44.55\,\mathrm{M},\ 0.6\%$)</span>
+          <span class="pill">两阶段 SFT + GRPO 训练</span>
+          <span class="pill">四套测试基准 $N = 1{,}620$</span>
         </div>
-        <p>本研究聚焦 <strong>$16\,\mathrm{kHz}$ 单声道纯音频条件下的单句双情绪识别与时序定位问题</strong>（不提供任何文本转写与视觉画面）：给定一段单句录音，模型需同时判断句内是否发生情绪切换，并在发生转换时按时间先后精准输出前后两段情绪的起止时间边界与对应情绪标签。工作基于 <code>Qwen2.5-Omni-7B</code> 底座采用分层低秩微调（LoRA），仅更新 $0.6\%$ 参数（$44.55\,\mathrm{M}$）即在单张 <code>RTX 4090</code> 上完成两阶段训练，并在四套说话人与对白场景严格互斥的冻结基准（合计 $N = 1{,}620$ 条录音）上完成端到端评测与统计审计。</p>
+        <p>本研究聚焦 <strong>$16\,\mathrm{kHz}$ 单声道纯音频条件下的单句双情绪识别与时序定位问题</strong>（不提供文本转写与视觉画面）：给定一段单句录音，模型需同时判断句内是否发生情绪切换，并在发生转换时依次输出前后两段情绪的起止时间边界与对应情绪类别。工作基于 <code>Qwen2.5-Omni-7B</code> 采用分层低秩适应微调（LoRA），仅更新 $0.6\%$ 参数（$44.55\,\mathrm{M}$）完成两阶段训练，并在四套说话人与对白场景互不重叠的冻结基准（合计 $N = 1{,}620$ 条录音）上完成系统评测与统计检验。</p>
 
         <div class="table-wrap">
           <table>
@@ -764,7 +763,7 @@
 
       <section id="sec-1">
         <h2>1. 开源多模态底座零样本基线与选型依据</h2>
-        <p>在构建微调方案之前，我们首先在 $16\,\mathrm{kHz}$ 纯音频零样本条件下测试了 <code>MiniCPM-o 4.5</code>、<code>Kimi-Audio-7B</code> 与 <code>Qwen2.5-Omni-7B</code> 三款 $7\mathrm{B}+$ 开源模型在四套冻结测试集（$1{,}380$ 条句内情绪转换样本与 $240$ 条单情绪稳态对照样本）上的原始表现。</p>
+        <p>在构建微调方案之前，我们首先在 $16\,\mathrm{kHz}$ 纯音频零样本设定下测试了 <code>MiniCPM-o 4.5</code>、<code>Kimi-Audio-7B</code> 与 <code>Qwen2.5-Omni-7B</code> 三款 $7\mathrm{B}+$ 开源模型在四套冻结测试集（$1{,}380$ 条句内双情绪样本与 $240$ 条单情绪稳态对照样本）上的原始表现。</p>
 
         <figure class="academic-fig">
           <div class="fig-toolbar">
@@ -830,89 +829,76 @@
       </section>
 
       <section id="sec-2">
-        <h2>2. 训练与评测数据构造：无伪影拼接规范与四向零泄露划分</h2>
-        <p>全部语料按说话人或对白场景号（<code>Dialogue_ID</code>）执行四向物理互斥切分，确保训练池（$\mathcal{S}_{\mathrm{train}}$）、调参选模集（$\mathcal{S}_{\mathrm{tune}}$，$N_{\mathrm{tune}} = 300$）、独立稳态校准集（$\mathcal{S}_{\mathrm{cal}}$，$N_{\mathrm{cal}} = 305$，$95$ 个独立簇）与冻结盲测集（$\mathcal{S}_{\mathrm{test}}$，$N_{\mathrm{test}} = 1{,}620$）满足 $\mathcal{S}_{\mathrm{train}} \cap \mathcal{S}_{\mathrm{tune}} \cap \mathcal{S}_{\mathrm{cal}} \cap \mathcal{S}_{\mathrm{test}} = \emptyset$。</p>
+        <h2>2. 实验基准与评测划分</h2>
+        <p>为避免说话人音色或对白上下文记忆影响泛化评估，训练集 $\mathcal{S}_{\mathrm{train}}$、验证调参集 $\mathcal{S}_{\mathrm{tune}}$（$300$ 条）、独立校准集 $\mathcal{S}_{\mathrm{cal}}$（$305$ 条，$95$ 个独立簇）与冻结测试集 $\mathcal{S}_{\mathrm{test}}$（$1{,}620$ 条）按说话人或对白场景编号执行严格互斥划分，满足 $\mathcal{S}_{\mathrm{train}} \cap \mathcal{S}_{\mathrm{tune}} \cap \mathcal{S}_{\mathrm{cal}} \cap \mathcal{S}_{\mathrm{test}} = \emptyset$。</p>
 
-        <p class="table-caption"><strong>表 2.</strong> 四套公开数据集来源、四向互斥划分规模与获取链接。</p>
+        <p class="table-caption"><strong>表 2.</strong> 四套冻结评测基准构成、样本分布与说话人/场景隔离单位。</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>数据集</th>
-                <th>Train / Tune / Cal 划分</th>
-                <th>冻结 Test（转换 / 稳态）</th>
-                <th>声学构造与评测定位</th>
-                <th>获取链接与访问说明</th>
+                <th>评测基准</th>
+                <th>评测定位</th>
+                <th>测试样本数（双情绪 / 单情绪）</th>
+                <th>隔离划分单位</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>RAVDESS</code></td>
-                <td>$0$ / $0$ / $0$（全库不入训）</td>
-                <td>$480$ ($420\ /\ 60$)，$24$ 演员</td>
-                <td>完全跨库零样本评估</td>
-                <td>Zenodo 开放直下：<a href="https://zenodo.org/records/1188976" target="_blank" rel="noopener">zenodo.org/records/1188976</a></td>
+                <td>完全跨库评测（全部演员不参与训练、验证与校准）</td>
+                <td>$480$ ($420\ /\ 60$)</td>
+                <td>$24$ 名独立演员</td>
               </tr>
               <tr>
                 <td><code>CREMA-P2</code></td>
-                <td>$44$ / $5$ / $24$ 名演员互斥</td>
-                <td>$480$ ($420\ /\ 60$)，$18$ 演员</td>
-                <td>同演员不同台词无痕拼接（$91$ 人按 $44/5/24/18$ 切分）</td>
-                <td>GitHub 开放仓库：<a href="https://github.com/CheyneyComputerScience/CREMA-D" target="_blank" rel="noopener">CheyneyComputerScience/CREMA-D</a></td>
+                <td>留出说话人跨语句拼接评测</td>
+                <td>$480$ ($420\ /\ 60$)</td>
+                <td>$18$ 名留出演员（$91$ 人四向互斥）</td>
               </tr>
               <tr>
                 <td><code>MELD</code></td>
-                <td>$543$ / $23$ / $47$ 场景互斥</td>
-                <td>$360$ ($300\ /\ 60$)，$142$ 场景</td>
-                <td>情景剧同场景同角色连续对白（VAD、YAMNet 与 pyannote 净化）</td>
-                <td>官方仓库与媒体包：<a href="https://github.com/declare-lab/MELD" target="_blank" rel="noopener">declare-lab/MELD</a></td>
+                <td>真实影视对白同场景同角色连续语音评测</td>
+                <td>$360$ ($300\ /\ 60$)</td>
+                <td>$142$ 个独立对白场景（`Dialogue_ID`）</td>
               </tr>
               <tr>
                 <td><code>TED-TTS</code></td>
-                <td>$400+150$ 对 / $80+20$ 对 / $72$</td>
-                <td>$300$ ($240\ /\ 60$)，$24$ 音色</td>
-                <td>单次声码器连续合成零接缝单句，含反事实同文配对</td>
-                <td>合成器：<a href="https://github.com/Simon-leong/TED-TTS" target="_blank" rel="noopener">TED-TTS</a>；文本：<a href="https://huggingface.co/datasets/Chanson-0803/MED-TTS" target="_blank" rel="noopener">MED-TTS</a></td>
+                <td>连续合成零接缝单句与同文本反事实对照评测</td>
+                <td>$300$ ($240\ /\ 60$)</td>
+                <td>$24$ 种独立合成音色（含 $60$ 对同文配对）</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="callout">
-          <p><strong>单句双情绪无伪影声学拼接四项控制规范：</strong>在构造 <code>RAVDESS</code> 与 <code>CREMA-P2</code> 双段拼接语料时，为彻底排除模型依靠切换接缝物理痕迹或说话人音色变化进行判断的虚假相关性，我们在数据构造环节实施四项严格控制：</p>
-          <ol class="math-list">
-            <li><strong>同说话人异文本约束：</strong>每条拼接样本均限定取自同一演员的两句不同台词，男女说话人保持 $1:1$ 比例，消除换人音色捷径。</li>
-            <li><strong>保留原始响度与自适应裁剪：</strong>波形统一重采样至 $16\,\mathrm{kHz}$ 单声道，不人为拉平两段自然响度对比，经自适应能量语音活动检测后在起止两侧各保留 $50\,\mathrm{ms}$ 余量，并剔除能量对比低于 $9\,\mathrm{dB}$ 的异常片段。</li>
-            <li><strong>真实底噪填缝与余弦交叉淡变：</strong>段间接缝提取同一说话人同一录音空白区的真实房间环境底噪填充，并施加 $5$ 至 $20\,\mathrm{ms}$ 余弦交叉淡变，避免硬切爆音与纯零死寂，同时覆盖 $0.5$ 至 $2.0\,\mathrm{s}$ 常规停顿与 $0.10\,\mathrm{s}$ 紧凑连读过渡。</li>
-            <li><strong>同工艺稳态对照与双向交叉印证：</strong>所有 $60$ 条单情绪稳态对照样本 $H_0$ 均使用完全相同的接缝底噪填充与余弦淡变流程生成，$150$ 组转换配对均以正反双向（$A \to B$ 与 $B \to A$）共用底噪轨成对构建，再由无任何拼接接缝的单句连续合成语料 <code>TED-TTS</code> 与自然情景对话 <code>MELD</code> 开展跨形态交叉验证。</li>
-          </ol>
-        </div>
+        <p>针对双段拼接型语料（<code>RAVDESS</code> 与 <code>CREMA-P2</code>），每条录音均限定取自同一说话人的两句不同文本并保持 $1:1$ 男女比例；段间采用同录音来源的环境底噪加短时余弦交叉淡变衔接，同时覆盖常规停顿与紧凑连读过渡。全部 $60$ 条单情绪稳态对照样本采用完全相同的接缝处理工艺构造，并与无物理接缝的连续合成单句（<code>TED-TTS</code>）及真实情景剧连续对白（<code>MELD</code>）共同构成跨形态交叉验证，从而排除模型依靠拼接痕迹作弊的可能。</p>
       </section>
 
       <section id="sec-3">
-        <h2>3. 模型微调架构：结构化序列设计、分层冻结与 LoRA 挂载细节</h2>
+        <h2>3. 模型架构与分层 LoRA 微调设计</h2>
 
-        <h3 id="sec-3-1">3.1 离散时间词表扩展与因果后置监督序列模板</h3>
-        <p>情感标签集合定义为 $\mathcal{Y} = \{\texttt{anger},\ \texttt{disgust},\ \texttt{fear},\ \texttt{happiness},\ \texttt{neutral},\ \texttt{sadness},\ \texttt{surprise}\}$（$|\mathcal{Y}| = 7$），连续时间轴按步长 $\Delta t = 0.25\,\mathrm{s}$ 量化至 $161$ 个原子时间戳词元 $\mathcal{G} = \{\texttt{<|0.00|>},\ \texttt{<|0.25|>},\ \dots,\ \texttt{<|40.00|>}\}$，量化规则为 $q(t) = \operatorname{clip}\!\big(0.25\,\operatorname{round}(t / 0.25),\ 0,\ 40\big)$。</p>
-        <p>为纠正零样本生成中的单区间退化与前缀盲猜偏差，微调阶段采用<strong>先定位两段时间区间并识别各自情绪、再输出客观物理韵律方向、最后执行切换判别</strong>的因果后置输出模板，使末位决策位能够充分综合音频特征与前两段解码表征：</p>
-        <pre class="template-box">双情绪转换 (H1, z1 != z2): [span1] &lt;|s1|&gt; to &lt;|e1|&gt; [emo1] &lt;z1&gt; | [span2] &lt;|s2|&gt; to &lt;|e2|&gt; [emo2] &lt;z2&gt; | [delta] pitch &lt;c_f0&gt;, energy &lt;c_E&gt; | [change] yes
+        <h3 id="sec-3-1">3.1 结构化时序输出表示</h3>
+        <p>情感标签集合定义为 $\mathcal{Y} = \{\texttt{anger},\ \texttt{disgust},\ \texttt{fear},\ \texttt{happiness},\ \texttt{neutral},\ \texttt{sadness},\ \texttt{surprise}\}$（$|\mathcal{Y}| = 7$）。连续时间轴按步长 $\Delta t = 0.25\,\mathrm{s}$ 离散化为 $161$ 个原子时间戳词元 $\mathcal{G} = \{\texttt{<|0.00|>},\ \texttt{<|0.25|>},\ \dots,\ \texttt{<|40.00|>}\}$，量化映射定义为 $q(t) = \operatorname{clip}\!\big(0.25\,\operatorname{round}(t / 0.25),\ 0,\ 40\big)$。</p>
+        <p>为消除零样本生成中的单区间退化与前缀盲猜偏差，模型采用<strong>先定位两段时间区间并识别各自情绪、再给出客观物理韵律变化方向、最后执行切换判别</strong>的因果后置输出序列格式：</p>
+        <pre class="template-box">双情绪切换 (H1, z1 != z2): [span1] &lt;|s1|&gt; to &lt;|e1|&gt; [emo1] &lt;z1&gt; | [span2] &lt;|s2|&gt; to &lt;|e2|&gt; [emo2] &lt;z2&gt; | [delta] pitch &lt;c_f0&gt;, energy &lt;c_E&gt; | [change] yes
 单情绪稳态 (H0, z1 == z2): [span1] &lt;|s1|&gt; to &lt;|e1|&gt; [emo1] &lt;z0&gt; | [span2] &lt;|s2|&gt; to &lt;|e2|&gt; [emo2] &lt;z0&gt; | [delta] pitch &lt;c_f0&gt;, energy &lt;c_E&gt; | [change] no</pre>
-        <p>对单情绪稳态对照样本 $H_0$ 同样保留两段等值标签监督（$z_1 = z_2 = z_0$），而不将其简化为单段全句标签，从而训练第二段预测位 <code>[emo2]</code> 直接依赖后半段声学特征维持原情绪，消除语言侧因位置诱导产生“第二段必然异于第一段”的结构先验偏差。</p>
+        <p>在单情绪对照样本上保留双段等值标签监督（$z_1 = z_2 = z_0$），使第二段情绪预测位直接学习依据后半段声学特征维持原情绪状态，防止解码器将第二段位置与“情绪必然改变”建立虚假关联。</p>
 
-        <h3 id="sec-3-2">3.2 分层梯度冻结与 245 个目标模块的双学习率 LoRA 挂载明细</h3>
-        <p>在 <code>Qwen2.5-Omni-7B</code> 上，全部原始权重保持 <code>BF16</code> 精度冻结并开启梯度检查点（<code>gradient_checkpointing</code>），全模型通过低秩分解矩阵更新参数：</p>
-        <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad r = 16,\quad \alpha_{\mathrm{LoRA}} = 32,\quad \mathrm{dropout} = 0.05,\quad \mathrm{bias} = \texttt{none}.$$</div>
-        <p>全模型共挂载 $245$ 个目标模块，累计可训练参数量为 $44.55\,\mathrm{M}$（占主干总参数的 $0.6\%$），包含音频编码侧 $98$ 个可训张量、语言解码器侧 $392$ 个可训张量以及 $2$ 个增量时间表张量。</p>
+        <h3 id="sec-3-2">3.2 分层参数冻结与低秩适应层位配置</h3>
+        <p>在主干权重保持冻结的条件下，微调参数均通过低秩适应（LoRA）矩阵引入：</p>
+        <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad r = 16,\quad \alpha_{\mathrm{LoRA}} = 32,\quad \mathrm{dropout} = 0.05.$$</div>
+        <p>全模型共更新 $44.55\,\mathrm{M}$ 参数（仅占 $7\mathrm{B}$ 主干参数的 $0.6\%$），其分层冻结与自适应挂载策略如下：</p>
 
-        <p class="table-caption"><strong>表 3.</strong> 分层冻结策略、LoRA 精确挂载层位与可训练参数配置明细。</p>
+        <p class="table-caption"><strong>表 3.</strong> 分层参数冻结策略、LoRA 挂载层位与可训练参数配置明细。</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>模块名称</th>
-                <th>层位与规模</th>
+                <th>层位范围</th>
                 <th>微调策略</th>
-                <th>挂载线性层与结构细节</th>
+                <th>挂载线性投影与作用说明</th>
                 <th>可训参数量</th>
                 <th>阶段一 / 阶段二学习率</th>
               </tr>
@@ -920,25 +906,25 @@
             <tbody>
               <tr>
                 <td>音频编码器底层</td>
-                <td>卷积干与第 $0$–$23$ 层</td>
-                <td>梯度完全冻结</td>
-                <td class="text-left">包裹无梯度前向计算，保护底层通用音素与声学时间表征并控制显存占用</td>
+                <td>卷积层与第 $0$–$23$ 层</td>
+                <td>参数完全冻结</td>
+                <td class="text-left">保留通用音素与时间帧边界表征，抑制小样本说话人音色过拟合</td>
                 <td>$0$</td>
                 <td>—</td>
               </tr>
               <tr>
-                <td>音频编码器顶层及投影</td>
-                <td>第 $24$–$31$ 层与跨模态投影</td>
+                <td>音频编码器顶层及映射层</td>
+                <td>第 $24$–$31$ 层与跨模态映射层</td>
                 <td>LoRA ($r = 16,\ \alpha_{\mathrm{LoRA}} = 32$)</td>
-                <td class="text-left">挂载于 $q_{\mathrm{proj}}/k_{\mathrm{proj}}/v_{\mathrm{proj}}/\mathrm{out\_proj}$、$\mathrm{fc1}/\mathrm{fc2}$ 与 <code>audio_proj</code> 投影层</td>
+                <td class="text-left">挂载于 $q/k/v/o$ 注意力投影与前馈层（$\mathrm{fc1}/\mathrm{fc2}$）及跨模态投影</td>
                 <td>$3.03\,\mathrm{M}$</td>
                 <td>$5\times 10^{-5}\ /\ 1\times 10^{-5}$</td>
               </tr>
               <tr>
-                <td>语言解码器</td>
+                <td>自回归语言解码器</td>
                 <td>全部第 $0$–$27$ 层</td>
                 <td>LoRA ($r = 16,\ \alpha_{\mathrm{LoRA}} = 32$)</td>
-                <td class="text-left">挂载于 $q_{\mathrm{proj}}/k_{\mathrm{proj}}/v_{\mathrm{proj}}/o_{\mathrm{proj}}$ 与 $\mathrm{gate}/\mathrm{up}/\mathrm{down\_proj}$</td>
+                <td class="text-left">挂载于全部注意力投影（$q/k/v/o$）与门控前馈层（$\mathrm{gate}/\mathrm{up}/\mathrm{down}$）</td>
                 <td>$40.37\,\mathrm{M}$</td>
                 <td>$10^{-4}\ /\ 2\times 10^{-5}$</td>
               </tr>
@@ -946,7 +932,7 @@
                 <td>离散时间词表</td>
                 <td>$161$ 个 $0.25\,\mathrm{s}$ 时间词元</td>
                 <td>独立增量嵌入与输出头</td>
-                <td class="text-left">仅训练 $[161,\ 3584]$ 的 <code>ts_embed_table</code> 与 <code>ts_head_table</code>，约 $1.5\times 10^5$ 基础词表冻结</td>
+                <td class="text-left">仅训练 $[161,\ 3584]$ 增量时间表，保持原有基础语言词表冻结</td>
                 <td>$1.15\,\mathrm{M}$</td>
                 <td>$10^{-4}\ /\ 2\times 10^{-5}$</td>
               </tr>
@@ -954,85 +940,79 @@
           </table>
         </div>
 
-        <p><strong>分层冻结的声学机制依据：</strong>音频编码器底层主要负责声学帧下采样与音素级稳定对齐，完全冻结既能把单卡训练峰值显存压在 $21.3\,\mathrm{GB}$ 以内，又能避免在小规模情绪语料上过拟合说话人音色；而顶层 $8$ 层与投影模块直接决定进入语言解码器的高层语义与韵律权重配比。消融对照表明，若保持音频编码器完全冻结而仅训练语言侧 LoRA，同文本稳态对照样本的语义标签复刻率仍高达 $53.3\%$；仅当解冻顶层 $8$ 层声学编码器及投影头后，高层副语言韵律跃迁特征才能稳定传入解码器。</p>
+        <p><strong>分层解冻设计依据：</strong>仅冻结音频编码器全部参数而训练语言侧 LoRA 时，跨模态输入表征仍由字面语义主导，同文本稳态样本上的语义复刻率高达 $53.3\%$；仅当选择性解冻音频编码器顶层 $8$ 层（第 $24$–$31$ 层）与跨模态映射层后，副语言韵律跃迁信号才能有效传入解码器，同时冻结底层 $24$ 层避免了音色记忆导致的过拟合。</p>
       </section>
 
       <section id="sec-4">
-        <h2>4. 两阶段训练流程、损失与奖励设计及完整超参数</h2>
+        <h2>4. 两阶段训练目标与算法细节</h2>
 
-        <h3 id="sec-4-1">4.1 阶段一：跨段标签遮蔽与配对反事实有监督微调（3 轮 · 525 步）</h3>
-        <p><strong>$1:1$ 配对微批与分布均衡采样。</strong> 阶段一采用有效批大小 $16$（$\text{micro\_batch} = 8 \times \text{grad\_accum} = 2$），共训练 $3$ 个 Epoch（$525$ 优化步）。每个微批由 $4$ 对互补样本 $(x_m^+, x_m^-)$（$4$ 条转换句与 $4$ 条稳态句）组成：<code>TED-TTS</code> 优先编排完全同文本、同音色的反事实双胞胎对，<code>MELD</code> 取同场景同角色对，<code>CREMA-D</code> 取同演员同首段情绪与同停顿间隔对；同时严格维持单批 $8\mathrm{F}:8\mathrm{M}$ 性别均衡与 <code>CREMA 40% : MELD 40% : TED-TTS 20%</code> 语料配比。</p>
+        <h3 id="sec-4-1">4.1 第一阶段：跨段标签遮蔽与成对反事实有监督微调</h3>
+        <p><strong>正负互补配对微批采样：</strong>训练按 $1:1$ 配对微批组织，每个有效批包含 $8$ 对互补样本 $(x_m^+, x_m^-)$（$8$ 条情绪切换样本与 $8$ 条单情绪稳态对照样本），并在批内维持男女说话人 $1:1$ 均衡与 <code>CREMA 40% : MELD 40% : TED-TTS 20%</code> 语料配比。其中合成语料优先编排同文本同音色配对，迫使模型在词义完全相同的条件下辨识声学切换信号。</p>
 
-        <p><strong>单次声学编码与双通道 4D 遮蔽前向。</strong> 每条样本仅通过音频编码塔前向一次得到 $\mathbf{H}_{\mathrm{aud}}$ 与 `mrope` 位置编码，并在解码器侧复用该特征执行两路前向计算：第一路使用常规因果注意力监督结构化语法、时间戳与末位 <code>[change]</code> logits 差 $T_{\mathrm{train}}(x) = v_{\mathrm{yes}}(x) - v_{\mathrm{no}}(x)$；第二路在全部 $L = 28$ 个解码层上施加四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$，将所有查询行 $q > c$ 对首段情绪标签及韵律列 $c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}$ 的注意力屏蔽（$M_{q,c} = -\infty$），从而完全阻断中间占位词元通过浅层残差流向第二段传递首段标签先验。在优化器第 $0$ 步篡改输入首段标签词元的单元测试中，第二段预测位 logits 最大变化在无掩码对照下为 $4.250000$，启用全 $28$ 层掩码后严格为 $0.000000$。</p>
+        <p><strong>全解码层四维跨段标签遮蔽：</strong>每条录音经音频编码器计算一次声学特征 $\mathbf{H}_{\mathrm{aud}}$ 后，在语言解码器全部 $L = 28$ 层引入四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$：对首段情绪标签与韵律属性字段键列 $c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}$ 以及后续查询行 $q > c$ 置为 $M_{q,c} = -\infty$，阻断首段标签 $z_1$ 经直接注意力或中间词元残差流向第二段情绪预测位泄漏，迫使第二段预测后验 $p_2^{\mathrm{mask}}(X)$ 严格依托声学特征推理。</p>
 
-        <p><strong>量纲均衡的五项联合损失函数。</strong> 为避免时间戳回归初始高梯度淹没末位切换判别头，第一阶段将各损失项缩放至同一量纲优化：</p>
+        <p><strong>量纲均衡的多任务联合损失：</strong>为平衡切换判别与时域定位各子任务的梯度尺度，第一阶段联合优化五项加权目标：</p>
         <div class="math-block">$$\mathcal{L}_{\mathrm{total}}(\mathcal{B}) = 1.5\,\overline{\mathcal{L}}_{\mathrm{chg}}(\mathcal{B}) + 1.0\,\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) + 1.0\,\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{time}}^{\mathrm{dist}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{seq}}^{\mathrm{fmt}}(\mathcal{B}),$$</div>
         <div class="math-block">$$L_\beta\!\left(\ell_1^{\mathrm{mask}},\ \ell_2^{\mathrm{mask}}\right) = \frac{1}{\beta}\log\frac{e^{\beta \ell_1^{\mathrm{mask}}} + e^{\beta \ell_2^{\mathrm{mask}}}}{2} \qquad (\beta = 0.75),$$</div>
         <div class="math-block">$$\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+, i^-)\in\mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
-        <p>其中 $\mathcal{L}_{\mathrm{chg}}$ 为 <code>[change]</code> 二分类交叉熵；$\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}$ 对 $H_1$ 样本采用逆温度 $\beta = 0.75$ 的时序指数倾斜损失以聚焦双段中较弱分段，对 $H_0$ 样本取双段掩码负对数似然均值；$\mathcal{L}_{\mathrm{time}}^{\mathrm{dist}}$ 采用距离加权时间戳惩罚（$\delta = 1.0,\ c_{\min}=0.25,\ c_{\max}=3.0$）并乘以 $0.25$ 缩放；$\mathcal{L}_{\mathrm{rank}}$ 直接在微批互补配对上拉大真切换句与稳态对照句的对数几率间距。</p>
+        <p>其中 $\mathcal{L}_{\mathrm{chg}}$ 为 <code>[change]</code> 二分类交叉熵；$\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}$ 对切换样本采用逆温度 $\beta = 0.75$ 的时序指数倾斜损失以聚焦双段中较弱一段；$\mathcal{L}_{\mathrm{time}}^{\mathrm{dist}}$ 采用距离加权时间戳损失并乘以 $0.25$ 缩放；$\mathcal{L}_{\mathrm{rank}}$ 在配对样本间拉大切换逻辑值 $T_{\mathrm{train}}(x) = v_{\mathrm{yes}}(x) - v_{\mathrm{no}}(x)$ 的间隔。</p>
 
-        <h3 id="sec-4-2">4.2 阶段二：物理韵律验证与子群均衡强化学习（GRPO · 210 步）</h3>
-        <p><strong>单卡不合并双适配器热启动。</strong> 为克服逐词教师强制带来的曝光偏差并将优化目标直接对齐自由解码有序全对率与边界交并比，阶段二从阶段一权重热启动开展组内相对策略优化（GRPO）。由于在 `BF16` 精度下直接调用 `merge_and_unload` 对 $28$ 层权重求和实测会引入高达 $0.84375$ 的 logits 数值漂移，我们在单张 <code>RTX 4090</code> 上采用不合并双适配器结构：保持 <code>BF16</code> 主干冻结并共享同一套 $245$ 个目标模块，挂载只读参考适配器 <code>"ref"</code>（配冻结 <code>ts_ref</code>）与逐张量精确克隆的可训练策略适配器 <code>"policy"</code>（配独立 <code>ts_policy</code>），并固定 <code>lora_dropout = 0.0</code>。双适配器仅增加约 $100\,\mathrm{MB}$ 显存（峰值显存 $22.5\,\mathrm{GB}$），第 $0$ 步验证两套适配器在全词表与掩码后验上的 logits 最大差异及初始 KL 散度均严格为 $0.000000$。</p>
+        <h3 id="sec-4-2">4.2 第二阶段：物理韵律验证与子群均衡强化学习（GRPO）</h3>
+        <p>为消除第一阶段逐词教师强制训练带来的曝光偏差并直接优化有序双情绪全对率与边界定位精度，第二阶段以第一阶段收敛权重作为固定参考策略 $\pi_{\mathrm{ref}}$，同时初始化可训练策略 $\pi_\theta$ 开展组内相对策略优化（GRPO）。</p>
 
-        <p><strong>单次编码多温度受控槽位采样。</strong> 每个优化步输入 $8$ 条配对录音（$4$ 对互补样本，$4\mathrm{F}:4\mathrm{M}$，共 $210$ 步含 $21$ 步线性热身）。每条录音仅经音频编码器计算一次声学嵌入，策略解码器针对结构骨架中的 $9$ 个决策槽位 $\langle s_1, e_1, z_1, s_2, e_2, z_2, c_{f_0}, c_E, \mathrm{change}\rangle$ 按温度梯度采样 $K = 6$ 条完整轨迹（$k=1$ 为 $T=0$ 贪心锚点，$k=2,3,4$ 为 $T=0.85$，$k=5,6$ 为 $T=1.20$），在采样期间限制时间槽位满足单调网格约束 $0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le q(D)$ 以避免无效语法采样，其中第 $2$ 段标签 $\hat{z}_2$ 的策略对数概率同步取自 4D 掩码通道；而在所有 <code>Tune</code>、<code>Cal</code> 与 <code>Test</code> 评测时，仍保持与阶段一完全一致的无约束单条确定性贪心自由解码。</p>
+        <p><strong>单调约束多温度组内采样：</strong>每条录音共享一次声学编码特征，策略解码器在 $9$ 个决策槽位 $\langle s_1, e_1, z_1, s_2, e_2, z_2, c_{f_0}, c_E, \mathrm{change}\rangle$ 上按温度 $T \in \{0,\ 0.85,\ 1.20\}$ 采样 $K = 6$ 条候选轨迹（$k=1$ 为贪心锚点，$k=2\text{–}4$ 为 $T=0.85$，$k=5\text{–}6$ 为 $T=1.20$），并在采样期间约束时间戳满足单调网格条件 $0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le q(D)$，其中第二段情绪位对数概率同步从四维遮蔽通道读出。</p>
 
-        <p><strong>三元物理验证与子群动态均衡奖励。</strong> 每条采样轨迹 $o_{i,k}$ 的总奖励由以下三部分叠加构建：</p>
+        <p><strong>三元物理验证与子群动态均衡奖励：</strong>每条候选轨迹 $o_{i,k}$ 的总奖励融合以下三部分：</p>
         <ol class="math-list">
-          <li><strong>端到端结构结果与倾斜密集分段奖励：</strong>对 $H_1$ 样本联合奖励有序全对（$+1.0$）、两段平均时间交并比（$+0.30\,\overline{\mathrm{IoU}}(\hat{\Omega}, \Omega^*)$）、漏开开关门惩罚（$-0.30$）与倾斜软极小密集分段得分 $0.60\,R_{\mathrm{tilt}, 1.5}(r_1, r_2) = -0.40\log\frac{e^{-1.5 r_1} + e^{-1.5 r_2}}{2}$（其中 $r_r = 0.70\,\mathbb{I}\{\hat{z}_r = z_r^*\} + 0.30\,p_{r,\mathrm{ref}}^{\mathrm{mask}}(z_r^*)$，确保高难度自然对白保持非零密集梯度并抑制单段偏斜）；对 $H_0$ 样本奖励正确闭合单情绪识别（$+1.0$），并通过面向目标误报率 $\alpha = 0.10$ 的动态投影对偶乘子 $\lambda_{\mathrm{FP}}^{(t+1)} = \operatorname{clip}\big(\lambda_{\mathrm{FP}}^{(t)} + 0.50(\hat{f}_0^{(t)} - 0.10),\ 0.30,\ 1.40\big)$ 惩罚误切假阳性（最终稳态收敛至 $\lambda_{\mathrm{FP}} = 0.300$）。</li>
-          <li><strong>波形物理韵律验证与同文本反事实惩罚：</strong>直接由原始波形提取两段间半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$ 与短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$，结合音频编码器投影前窗口特征均值余弦距离 $d_{\mathrm{cos}} = \frac{1}{2}\big(1 - \cos(\bar{h}_{\hat{\Omega}_1}, \bar{h}_{\hat{\Omega}_2})\big)$，合成客观韵律一致分 $R_{\mathrm{pros}}(o, X_i) = 0.6\,r_\Delta + 0.4\,\psi_{C_i}(d_{\mathrm{cos}}) \in [0, 1]$，按组内合格与不合格轨迹均值差生成可信度门控 $\tau(X_i) = \min\big(1, \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big)$ 并叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}$；对于同文本稳态对照复刻原切换版第二段情绪标签或误开切换的行为施加 $-0.60$ 惩罚。</li>
-          <li><strong>跨子群熵镜面正权重与信任域锚定损失：</strong>按 $6$ 个 <code>(语料域 × 性别)</code> 子群的滑动平均失败率（$\mathrm{EMA} = 0.05$）实时更新全正动态权重 $w_g^{(t)} \in [0.50,\ 2.20]$（$\eta_g = 0.80$，均值归一为 $1.0$），结合方差截断标准化优势 $\hat{A}_{i,k} = \frac{R_{i,k} - \bar{R}_i}{\max(\mathrm{std}(R_{i,\cdot}),\ 0.15)}$、剪切策略梯度（$\epsilon_{\mathrm{clip}} = 0.20$）、Schulman 无偏 KL 正则（$\beta_{\mathrm{KL}} = 0.05$）与轻量有监督锚定项（权重 $0.10/0.05/0.05$，同时严格置零教师强制 <code>[change]</code> 监督权重）完成策略更新：
+          <li><strong>端到端结果、边界与倾斜密集分段奖励：</strong>对切换样本联合奖励有序全对（$+1.0$）、两段平均时间交并比（$+0.30\,\overline{\mathrm{IoU}}(\hat{\Omega}, \Omega^*)$）、漏报切换惩罚（$-0.30$）与倾斜软极小密集分段分 $0.60\,R_{\mathrm{tilt}, 1.5}(r_1, r_2) = -0.40\log\frac{e^{-1.5 r_1} + e^{-1.5 r_2}}{2}$（其中 $r_r = 0.70\,\mathbb{I}\{\hat{z}_r = z_r^*\} + 0.30\,p_{r,\mathrm{ref}}^{\mathrm{mask}}(z_r^*)$）；对稳态样本奖励单情绪正确判别（$+1.0$），并按目标误报率 $\alpha = 0.10$ 投影更新对偶惩罚乘子 $\lambda_{\mathrm{FP}}^{(t+1)} = \operatorname{clip}\big(\lambda_{\mathrm{FP}}^{(t)} + 0.50(\hat{f}_0^{(t)} - 0.10),\ 0.30,\ 1.40\big)$。</li>
+          <li><strong>波形物理韵律一致性验证：</strong>由原始波形直接提取两段半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$ 与短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$，结合声学编码器投影前窗口特征均值余弦距离 $d_{\mathrm{cos}} = \frac{1}{2}\big(1 - \cos(\bar{h}_{\hat{\Omega}_1}, \bar{h}_{\hat{\Omega}_2})\big)$，构成韵律验证分 $R_{\mathrm{pros}}(o, X_i) = 0.6\,r_\Delta + 0.4\,\psi_{C_i}(d_{\mathrm{cos}}) \in [0, 1]$，通过组内合格与不合格轨迹均值差构造置信门控系数 $\tau(X_i) = \min\big(1, \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big)$ 并给予 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}$ 奖励；对同文本稳态对照误报切换或复刻原切换版第二段情绪标签的行为施加 $-0.60$ 惩罚。</li>
+          <li><strong>跨子群熵镜面正权重与剪切策略目标：</strong>按 $6$ 个 <code>(语料域 × 性别)</code> 子群的滑动平均失败率（$\mathrm{EMA} = 0.05$）更新全正动态权重 $w_g^{(t)} \in [0.50,\ 2.20]$（$\eta_g = 0.80$，均值归一为 $1.0$），结合组内标准化优势 $\hat{A}_{i,k} = \frac{R_{i,k} - \bar{R}_i}{\max(\mathrm{std}(R_{i,\cdot}),\ 0.15)}$、剪切策略梯度（$\epsilon_{\mathrm{clip}} = 0.20$）、KL 散度正则（$\beta_{\mathrm{KL}} = 0.05$）与轻量有监督锚定项联合更新（禁用教师强制 <code>[change]</code> 监督）：
             <div class="math-block">$$\begin{aligned}
 \mathcal{L}_{\mathrm{step}} &= \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} w_{g(i)}^{(t)} \left[ -\frac{1}{K}\sum_{k=1}^K \min\!\big(\rho_{i,k}\hat{A}_{i,k},\ \operatorname{clip}(\rho_{i,k}, 0.8, 1.2)\hat{A}_{i,k}\big) + 0.05\,\widehat{\mathbb{D}}_{\mathrm{KL}, i, k} \right] \\
 &\quad + 0.10\,\mathcal{L}_{\mathrm{emo}}^{\mathrm{mask, GT}} + 0.05\,\mathcal{L}_{\mathrm{time}}^{\mathrm{dist, GT}} + 0.05\,\mathcal{L}_{\mathrm{seq}}^{\mathrm{fmt, GT}}.
 \end{aligned}$$</div>
           </li>
         </ol>
-        <p>训练期于第 $40/70/140/210$ 步执行四次标签分布多样性检查，最终策略在留出检查点上保持 $44/49$ 种有效情绪对且最高频单一标签对占比仅 $8.47\%$（均值 $\mathrm{KL} = 0.16843$），无单对退化风险。</p>
 
-        <h3 id="sec-4-3">4.3 两阶段训练完整超参数、零泄露选模与推理校准汇总</h3>
-        <p class="table-caption"><strong>表 4.</strong> 两阶段训练超参数配置、<code>Tune</code> 锁模标准与独立 <code>Cal</code> 保形门控决策规则全览。</p>
+        <h3 id="sec-4-3">4.3 训练超参数与推理校准配置</h3>
+        <p class="table-caption"><strong>表 4.</strong> 两阶段训练超参数与推理阶段保形校准决策规则汇总。</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>配置项</th>
                 <th>阶段一：跨段遮蔽反事实微调（SFT）</th>
-                <th>阶段二：物理韵律与子群均衡强化学习（GRPO）</th>
+                <th>阶段二：物理韵律与子群均衡 GRPO</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>底座与适配器架构</td>
-                <td><code>Qwen2.5-Omni-7B</code>（<code>BF16</code> 冻结）+ 单套 LoRA</td>
-                <td><code>PEFT Unmerged Dual-Adapter</code>（<code>"ref"</code> + <code>"policy"</code> 克隆）</td>
-              </tr>
-              <tr>
-                <td>LoRA 秩与时间词表</td>
+                <td>LoRA 与时间词表配置</td>
                 <td>$r = 16,\ \alpha_{\mathrm{LoRA}} = 32,\ \mathrm{dropout} = 0.05$；$161$ 格词表</td>
-                <td>$r = 16,\ \alpha_{\mathrm{LoRA}} = 32,\ \mathrm{dropout} = 0.0$；独立 <code>ts_policy</code></td>
+                <td>$r = 16,\ \alpha_{\mathrm{LoRA}} = 32,\ \mathrm{dropout} = 0.0$；独立时间表</td>
               </tr>
               <tr>
-                <td>优化器与学习率</td>
+                <td>优化器与学习率调度</td>
                 <td><code>AdamW</code>（余弦退火），声学 $5\times 10^{-5} \to 5\times 10^{-6}$，语言/时间 $10^{-4} \to 10^{-5}$</td>
                 <td><code>AdamW</code>（$\beta_1=0.9,\ \beta_2=0.999,\ \mathrm{wd}=0.01,\ \text{clip}=1.0$），声学 $10^{-5}$ / 语言 $2\times 10^{-5}$</td>
               </tr>
               <tr>
-                <td>批规模、步数与显存</td>
-                <td>有效批 $16$（$8 \times 2$），$3$ 轮 $525$ 步；峰值显存 $21.3\,\mathrm{GB}$</td>
-                <td>每步 $8$ 音频 $\times\ K = 6$ 轨迹（$48$ 轨迹），$210$ 步（$21$ 步热身）；峰值显存 $22.5\,\mathrm{GB}$</td>
+                <td>批规模与训练步数</td>
+                <td>有效批 $16$（$8 \times 2$），$3$ 轮共 $525$ 步</td>
+                <td>每步 $8$ 条语音 $\times\ K = 6$ 采样轨迹，共 $210$ 步（含 $10\%$ 线性预热）</td>
               </tr>
               <tr>
-                <td>关键超参与均衡系数</td>
+                <td>损失与奖励关键系数</td>
                 <td>倾斜 $\beta = 0.75$，配对排序边际 $1.5$，$0.25\times$ 时间与语法缩放</td>
                 <td>$\epsilon_{\mathrm{clip}} = 0.20,\ \beta_{\mathrm{KL}} = 0.05,\ \beta_r = 1.5,\ \lambda_{\mathrm{FP}} \in [0.30, 1.40],\ w_g^{(t)} \in [0.50, 2.20]$</td>
               </tr>
               <tr>
-                <td>零泄露选模规则（<code>Tune</code>）</td>
-                <td colspan="2" class="text-left">在独立 <code>Tune</code>（$300$ 条）上按 $\mathrm{Score} = 0.60\,\mathrm{ExactOrder}_{H_1}(T > \tilde{\eta}_{0.10}) + 0.40\,\mathrm{SingleAcc}_{H_0}(T \le \tilde{\eta}_{0.10})$ 盲选并锁定检查点；同时强制满足有效情绪对 $\ge 15/49$、众数占比 $&lt; 25\%$ 的多样性熔断检查，锁定前绝不触碰 <code>Cal</code> 与 <code>Test</code>。</td>
+                <td>模型选择规则</td>
+                <td colspan="2" class="text-left">在独立验证集（$300$ 条）上按综合指标 $\mathrm{Score} = 0.60\,\mathrm{ExactOrder}_{H_1}(T > \tilde{\eta}_{0.10}) + 0.40\,\mathrm{SingleAcc}_{H_0}(T \le \tilde{\eta}_{0.10})$ 选定并冻结检查点。</td>
               </tr>
               <tr>
-                <td>推理校准与输出渲染</td>
-                <td colspan="2" class="text-left">在独立留出稳态 <code>Cal</code> 集（$M = 95$ 簇，$305$ 条样本）按簇反比权重 $\omega_{m,j} = \frac{1}{M n_m}$ 计算检验统计量 $T(X)$ 的 $(1-\alpha)$ 上分位数 $\hat{q}_{1-\alpha}$（跨库 <code>RAVDESS</code> 直接复用同属表演域的 <code>CREMA</code> 分位门限）；当 $G_\alpha(X) = \mathbb{I}\{T(X) > \hat{q}_{1-\alpha}\} = 1$ 时输出联合后验最大互异双情绪对 $(\hat{z}_1^*, \hat{z}_2^*)$，当 $G_\alpha(X) = 0$ 时按预测时长比例融合输出整句单情绪 $\hat{z}_0^*$。</td>
+                <td>推理校准与输出规则</td>
+                <td colspan="2" class="text-left">在独立校准集（$M = 95$ 簇，$305$ 条稳态样本）按簇反比权重 $\omega_{m,j} = \frac{1}{M n_m}$ 计算统计量 $T(X)$ 的 $(1-\alpha)$ 上分位数 $\hat{q}_{1-\alpha}$（跨库 <code>RAVDESS</code> 直接复用 <code>CREMA</code> 分位阈值）；当 $G_\alpha(X) = \mathbb{I}\{T(X) > \hat{q}_{1-\alpha}\} = 1$ 时输出联合后验最大互异双情绪对 $(\hat{z}_1^*, \hat{z}_2^*)$，否则按预测时长比例融合输出单情绪类别 $\hat{z}_0^*$。</td>
               </tr>
             </tbody>
           </table>
@@ -1040,7 +1020,7 @@
       </section>
 
       <section id="sec-5">
-        <h2>5. 四套冻结基准主实验结果与分阶段训练消融</h2>
+        <h2>5. 四套基准主实验结果与模块消融</h2>
 
         <h3>5.1 四库端到端主实验结果与时域定位精度</h3>
         <figure class="academic-fig">
@@ -1249,13 +1229,6 @@
                 <td>强化学习三库均为正增益</td>
               </tr>
               <tr>
-                <td>受控词表槽位解码净增（$\alpha = 0.10$）</td>
-                <td>$+17.6\ [+12.9,\ +22.1]$</td>
-                <td>$+11.0\ [+7.4,\ +14.6]$</td>
-                <td>$+3.3\ [+1.2,\ +5.8]$</td>
-                <td>$412$ 条词表外词形全量恢复</td>
-              </tr>
-              <tr>
                 <td>$\alpha = 0.05$：声学解冻与反事实微调</td>
                 <td>$40.2\%$ ($f_0 = 5.0\%$)</td>
                 <td>$27.9\%$ ($f_0 = 3.3\%$)</td>
@@ -1353,13 +1326,13 @@
         <p>其量化映射定义为 $q(t) = \operatorname{clip}\!\big(0.25\,\operatorname{round}(t / 0.25),\ 0,\ 40\big)$。</p>
 
         <h3 id="app-a2">A.2 跨段标签遮蔽的四维注意力掩码与参数化分解</h3>
-        <p>在主干参数保持 <code>BF16</code> 冻结条件下，声学编码器顶层 $8$ 层（第 $24$–$31$ 层）与跨模态投影层、以及语言解码器全部 $28$ 层（第 $0$–$27$ 层）采用低秩适应修正：</p>
+        <p>在主干参数保持冻结条件下，声学编码器顶层 $8$ 层（第 $24$–$31$ 层）与跨模态映射层、以及自回归语言解码器全部 $28$ 层（第 $0$–$27$ 层）采用低秩适应修正：</p>
         <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad B \in \mathbb{R}^{d_{\mathrm{out}} \times r},\ A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\ r = 16,\ \alpha_{\mathrm{LoRA}} = 32.$$</div>
         <p>对于深度为 $L = 28$ 层的自回归语言解码器，若仅在顶层遮蔽第二段情绪预测位 $\texttt{pos}(z_2)$ 对首段标签位 $\texttt{pos}(z_1)$ 的注意力，两者之间的过渡占位词元（如分隔符与时间戳词元）仍可在浅层读取 $z_1$ 并经由残差流向后传递，产生跨段标签先验泄漏。</p>
-        <p>为此，在辅助无偏前向通道中，保持音频编码器输出特征 $\mathbf{H}_{\mathrm{aud}}$ 与 `mrope` 位置编码完全不变，并在全部解码层 $l \in \{0,\dots,27\}$ 上施加四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$：</p>
+        <p>为此，在辅助无偏前向通道中，保持音频编码器输出特征 $\mathbf{H}_{\mathrm{aud}}$ 与位置编码完全不变，并在全部解码层 $l \in \{0,\dots,27\}$ 上施加四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$：</p>
         <div class="math-block">$$M_{q, c} = \begin{cases} -\infty, & c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}\ \land\ q > c, \\ 0, & \text{otherwise}, \end{cases}$$</div>
         <div class="math-block">$$\mathrm{Attention}(Q, K, V) = \mathrm{Softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right) V.$$</div>
-        <p>此处 $\mathcal{C}_{z_1}$ 与 $\mathcal{C}_{\Delta}$ 分别对应首段情绪标签与韵律属性字段所在的键值列索引。当 $M_{q,c} = -\infty$ 时，对应的注意力权重严格为零。设由该掩码前向通道读出的两段合法七类归一化后验分布为 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，在优化器第 $0$ 步篡改输入序列首段标签词元时，第二段预测位对数几率（logits）的最大绝对变化在无掩码对照下为 $4.250000$，而在启用全 $28$ 层四维掩码后严格为 $0.000000$。</p>
+        <p>此处 $\mathcal{C}_{z_1}$ 与 $\mathcal{C}_{\Delta}$ 分别对应首段情绪标签与韵律属性字段所在的键值列索引。当 $M_{q,c} = -\infty$ 时，对应的注意力权重严格为零，由此读出两段相互解耦的七类归一化后验分布 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$。</p>
 
         <h3 id="app-a3">A.3 时序指数倾斜损失与逐样本误差上界</h3>
         <p>记两段情感标签在掩码通道下的字段总负对数似然分别为 $a = \ell_1^{\mathrm{mask}} \ge 0$ 与 $b = \ell_2^{\mathrm{mask}} \ge 0$，令差值为 $d = a - b$，均值为 $m = \frac{a + b}{2}$，临界交叉熵常数为 $h = \log 2$。</p>
@@ -1381,7 +1354,7 @@
         <div class="math-block">$$\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+, i^-) \in \mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
 
         <h3 id="app-a4">A.4 物理韵律验证与组内相对策略优化（GRPO）</h3>
-        <p>第二阶段采用不合并双适配器热启动策略，在同一冻结 <code>BF16</code> 主干上将阶段一权重作为冻结参考 <code>"ref"</code> 与精确张量克隆策略 <code>"policy"</code> 并存。每步对音频编码器仅前向一次以共享特征，策略解码器针对每条样本 $X_i$ 的 $9$ 个结构化槽位按温度 $T \in \{0,\ 0.85,\ 1.20\}$ 采样 $K = 6$ 条满足单调时间网格约束（$0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le q(D)$）的完整轨迹 $\{o_{i,1}, \dots, o_{i,6}\}$。每条轨迹的总奖励由三部分构成：</p>
+        <p>第二阶段以阶段一权重初始化可训练策略 $\pi_\theta$，同时固定阶段一参数作为参考策略 $\pi_{\mathrm{ref}}$。策略解码器针对每条样本 $X_i$ 的 $9$ 个结构化槽位按温度 $T \in \{0,\ 0.85,\ 1.20\}$ 采样 $K = 6$ 条满足单调时间网格约束（$0 \le \hat{s}_1 < \hat{e}_1 \le \hat{s}_2 < \hat{e}_2 \le q(D)$）的完整轨迹 $\{o_{i,1}, \dots, o_{i,6}\}$。每条轨迹的总奖励由三部分构成：</p>
         <ol class="math-list">
           <li><strong>端到端结果、边界与倾斜密集奖励：</strong>对 $H_1$ 样本联合奖励有序全对、两段平均时间交并比 $\overline{\mathrm{IoU}}(\hat{\Omega}, \Omega^*)$ 及倾斜软极小密集分段得分 $0.60\,R_{\mathrm{tilt}, 1.5}(r_1, r_2)$：
             <div class="math-block">$$r_r(o) = 0.70\,\mathbb{I}\{\hat{z}_r = z_r^*\} + 0.30\,p_{r,\mathrm{ref}}^{\mathrm{mask}}(z_r^* \mid X_i, \hat{\Omega}_r), \qquad R_{\mathrm{tilt}}(r_1, r_2) = -\frac{1}{\beta_r}\log\!\left(\frac{e^{-\beta_r r_1} + e^{-\beta_r r_2}}{2}\right),\quad \beta_r = 1.5;$$</div>
@@ -1390,7 +1363,7 @@
           </li>
           <li><strong>波形物理韵律验证与反事实惩罚：</strong>直接由音频波形测算两段间半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$ 与短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$，结合音频编码器投影前窗口均值特征的余弦距离 $d_{\mathrm{cos}} = \frac{1}{2}\big(1 - \cos(\bar{h}_{\hat{\Omega}_1}, \bar{h}_{\hat{\Omega}_2})\big)$，合成客观韵律一致分 $R_{\mathrm{pros}}(o, X_i) = 0.6\,r_\Delta(o, X_i) + 0.4\,\psi_{C_i}(d_{\mathrm{cos}}(o)) \in [0, 1]$。依组内合格轨迹集 $\mathcal{G}^+$ 与不合格轨迹集 $\mathcal{G}^-$ 构造可信度门控系数
             <div class="math-block">$$\tau(X_i) = \min\!\big(1,\ \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big),$$</div>
-            并额外叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}(o, X_i)$ 奖励；对于同文本稳态样本复刻原切换版第二段情绪标签或误开切换的行为施加 $-0.60$ 惩罚。
+            并额外叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}(o, X_i)$ 奖励；对于同文本稳态对照复刻原切换版第二段情绪标签或误报切换的行为施加 $-0.60$ 惩罚。
           </li>
           <li><strong>跨子群熵镜面正权重与剪切策略目标：</strong>按 $6$ 个 <code>(语料域 × 性别)</code> 子群的滑动平均失败率 $\hat{\mathcal{E}}_g^{(t)}$（$\mathrm{EMA} = 0.05$）更新归一化全正权重 $w_g^{(t)} \in [0.50,\ 2.20]$，结合标准化组内优势 $\hat{A}_{i,k} = \frac{R(o_{i,k}, X_i) - \frac{1}{K}\sum_{j=1}^K R(o_{i,j}, X_i)}{\max(\mathrm{std}(R_{i,\cdot}),\ 0.15)}$ 与 $\beta_{\mathrm{KL}} = 0.05$ 正则完成策略更新：
             <div class="math-block">$$\begin{aligned}
@@ -1404,12 +1377,12 @@
         <p>设独立留出的单情绪稳态校准集包含 $M$ 个互不相交的说话人或场景簇（合计 $305$ 条稳态样本，$95$ 个簇），第 $m$ 簇有 $n_m$ 条校准录音。为避免样本量较大的说话人主导阈值估计，对第 $m$ 簇第 $j$ 条校准样本赋予簇反比权重 $\omega_{m,j} = \frac{1}{M n_m}$，满足 $\sum_{j=1}^{n_m} \omega_{m,j} = \frac{1}{M}$ 且总和为 $1$。</p>
         <p>变点非符合度检验统计量由两段掩码后验异类对数几率与自由前缀切换 logits 组合而成。在指定目标误报率 $\alpha \in \{0.10, 0.05\}$ 下，计算校准集加权经验 $(1 - \alpha)$ 上分位数 $\hat{q}_{1-\alpha}$。推理阶段执行确定性门控决策：</p>
         <div class="math-block">$$G_\alpha(X) = \mathbb{I}\{T(X) > \hat{q}_{1-\alpha}\},$$</div>
-        <p>当 $G_\alpha(X) = 1$ 时输出联合后验最大的互异双情绪有序对 $(\hat{z}_1^*, \hat{z}_2^*) = \arg\max_{y_1 \ne y_2} p_1^{\mathrm{mask}}(X)[y_1]\,p_2^{\mathrm{mask}}(X)[y_2]$；当 $G_\alpha(X) = 0$ 时按两段预测时长比例加权融合 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，输出整句单情感类别 $\hat{z}_0^*$。在独立簇可交换性条件下，未见测试簇上的期望稳态假阳性分割率受控于目标误报率 $\alpha$。</p>
+        <p>当 $G_\alpha(X) = 1$ 时输出联合后验最大的互异双情绪有序对 $(\hat{z}_1^*, \hat{z}_2^*) = \arg\max_{y_1 \ne y_2} p_1^{\mathrm{mask}}(X)[y_1]\,p_2^{\mathrm{mask}}(X)[y_2]$；当 $G_\alpha(X) = 0$ 时按两段预测时长比例加权融合 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，输出整句单情感类别 $\hat{z}_0^*$。在独立簇可交换性条件下，独立测试簇上的期望稳态假阳性分割率受控于目标误报率 $\alpha$。</p>
       </section>
 
       <section id="sec-7">
-        <h2>7. 原始数据、图表文件与参考文献</h2>
-        <p class="table-caption"><strong>表 9.</strong> 仓库内置单句双情绪识别实验 CSV 指标文件与矢量图表资源索引。</p>
+        <h2>7. 实验数据与参考文献</h2>
+        <p class="table-caption"><strong>表 9.</strong> 实验指标 CSV 文件与矢量图表资源索引。</p>
         <div class="table-wrap">
           <table>
             <thead>
