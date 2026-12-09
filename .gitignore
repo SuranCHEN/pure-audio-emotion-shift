@@ -1,4 +1,4 @@
-# Large media, raw waveforms, video frames, and model checkpoints must never be pushed
+# Large media, raw waveforms, video frames, and model weights
 *.wav
 *.mp3
 *.flac
@@ -14,7 +14,7 @@
 *.ckpt
 *.jsonl.gz
 
-# OS & Office temporary/lock files
+# OS & Office temporary files
 .DS_Store
 Thumbs.db
 ~$*
