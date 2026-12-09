@@ -1,0 +1,29 @@
+# Large media, raw waveforms, video frames, and model checkpoints must never be pushed
+*.wav
+*.mp3
+*.flac
+*.mp4
+*.mkv
+*.avi
+*.npz
+*.npy
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.jsonl.gz
+
+# OS & Office temporary/lock files
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
+
+# Python / LaTeX build artifacts
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+*.toc
