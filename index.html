@@ -967,7 +967,8 @@
 
         <p><strong>量纲均衡的五项联合损失函数。</strong> 为避免时间戳回归初始高梯度淹没末位切换判别头，第一阶段将各损失项缩放至同一量纲优化：</p>
         <div class="math-block">$$\mathcal{L}_{\mathrm{total}}(\mathcal{B}) = 1.5\,\overline{\mathcal{L}}_{\mathrm{chg}}(\mathcal{B}) + 1.0\,\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) + 1.0\,\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{time}}^{\mathrm{dist}}(\mathcal{B}) + 0.25\,\overline{\mathcal{L}}_{\mathrm{seq}}^{\mathrm{fmt}}(\mathcal{B}),$$</div>
-        <div class="math-block">$$L_\beta\!\left(\ell_1^{\mathrm{mask}},\ \ell_2^{\mathrm{mask}}\right) = \frac{1}{\beta}\log\frac{e^{\beta \ell_1^{\mathrm{mask}}} + e^{\beta \ell_2^{\mathrm{mask}}}}{2}\quad (\beta = 0.75), \qquad \mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+, i^-)\in\mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
+        <div class="math-block">$$L_\beta\!\left(\ell_1^{\mathrm{mask}},\ \ell_2^{\mathrm{mask}}\right) = \frac{1}{\beta}\log\frac{e^{\beta \ell_1^{\mathrm{mask}}} + e^{\beta \ell_2^{\mathrm{mask}}}}{2} \qquad (\beta = 0.75),$$</div>
+        <div class="math-block">$$\mathcal{L}_{\mathrm{rank}}(\mathcal{B}) = \frac{1}{|\mathcal{M}(\mathcal{B})|}\sum_{(i^+, i^-)\in\mathcal{M}(\mathcal{B})} \log\!\Big(1 + \exp\!\big(1.5 - [T_{\mathrm{train}}(x_{i^+}) - T_{\mathrm{train}}(x_{i^-})]\big)\Big).$$</div>
         <p>其中 $\mathcal{L}_{\mathrm{chg}}$ 为 <code>[change]</code> 二分类交叉熵；$\overline{\mathcal{L}}_{\mathrm{emo}}^{\mathrm{mask}}$ 对 $H_1$ 样本采用逆温度 $\beta = 0.75$ 的时序指数倾斜损失以聚焦双段中较弱分段，对 $H_0$ 样本取双段掩码负对数似然均值；$\mathcal{L}_{\mathrm{time}}^{\mathrm{dist}}$ 采用距离加权时间戳惩罚（$\delta = 1.0,\ c_{\min}=0.25,\ c_{\max}=3.0$）并乘以 $0.25$ 缩放；$\mathcal{L}_{\mathrm{rank}}$ 直接在微批互补配对上拉大真切换句与稳态对照句的对数几率间距。</p>
 
         <h3 id="sec-4-2">4.2 阶段二：物理韵律验证与子群均衡强化学习（GRPO · 210 步）</h3>
@@ -980,7 +981,10 @@
           <li><strong>端到端结构结果与倾斜密集分段奖励：</strong>对 $H_1$ 样本联合奖励有序全对（$+1.0$）、两段平均时间交并比（$+0.30\,\overline{\mathrm{IoU}}(\hat{\Omega}, \Omega^*)$）、漏开开关门惩罚（$-0.30$）与倾斜软极小密集分段得分 $0.60\,R_{\mathrm{tilt}, 1.5}(r_1, r_2) = -0.40\log\frac{e^{-1.5 r_1} + e^{-1.5 r_2}}{2}$（其中 $r_r = 0.70\,\mathbb{I}\{\hat{z}_r = z_r^*\} + 0.30\,p_{r,\mathrm{ref}}^{\mathrm{mask}}(z_r^*)$，确保高难度自然对白保持非零密集梯度并抑制单段偏斜）；对 $H_0$ 样本奖励正确闭合单情绪识别（$+1.0$），并通过面向目标误报率 $\alpha = 0.10$ 的动态投影对偶乘子 $\lambda_{\mathrm{FP}}^{(t+1)} = \operatorname{clip}\big(\lambda_{\mathrm{FP}}^{(t)} + 0.50(\hat{f}_0^{(t)} - 0.10),\ 0.30,\ 1.40\big)$ 惩罚误切假阳性（最终稳态收敛至 $\lambda_{\mathrm{FP}} = 0.300$）。</li>
           <li><strong>波形物理韵律验证与同文本反事实惩罚：</strong>直接由原始波形提取两段间半音基频差 $\Delta F_{0,\mathrm{st}} = 12\log_2(F_{0,2}/F_{0,1})$ 与短时能量差 $\Delta E_{\mathrm{dB}} = E_2 - E_1$，结合音频编码器投影前窗口特征均值余弦距离 $d_{\mathrm{cos}} = \frac{1}{2}\big(1 - \cos(\bar{h}_{\hat{\Omega}_1}, \bar{h}_{\hat{\Omega}_2})\big)$，合成客观韵律一致分 $R_{\mathrm{pros}}(o, X_i) = 0.6\,r_\Delta + 0.4\,\psi_{C_i}(d_{\mathrm{cos}}) \in [0, 1]$，按组内合格与不合格轨迹均值差生成可信度门控 $\tau(X_i) = \min\big(1, \exp(\bar{R}_{\mathrm{pros}}^+ - \bar{R}_{\mathrm{pros}}^-)\big)$ 并叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}$；对于同文本稳态对照复刻原切换版第二段情绪标签或误开切换的行为施加 $-0.60$ 惩罚。</li>
           <li><strong>跨子群熵镜面正权重与信任域锚定损失：</strong>按 $6$ 个 <code>(语料域 × 性别)</code> 子群的滑动平均失败率（$\mathrm{EMA} = 0.05$）实时更新全正动态权重 $w_g^{(t)} \in [0.50,\ 2.20]$（$\eta_g = 0.80$，均值归一为 $1.0$），结合方差截断标准化优势 $\hat{A}_{i,k} = \frac{R_{i,k} - \bar{R}_i}{\max(\mathrm{std}(R_{i,\cdot}),\ 0.15)}$、剪切策略梯度（$\epsilon_{\mathrm{clip}} = 0.20$）、Schulman 无偏 KL 正则（$\beta_{\mathrm{KL}} = 0.05$）与轻量有监督锚定项（权重 $0.10/0.05/0.05$，同时严格置零教师强制 <code>[change]</code> 监督权重）完成策略更新：
-            <div class="math-block">$$\mathcal{L}_{\mathrm{step}} = \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} w_{g(i)}^{(t)} \left[ -\frac{1}{K}\sum_{k=1}^K \min\!\big(\rho_{i,k}\hat{A}_{i,k},\ \operatorname{clip}(\rho_{i,k}, 0.8, 1.2)\hat{A}_{i,k}\big) + 0.05\,\widehat{\mathbb{D}}_{\mathrm{KL}, i, k} \right] + 0.10\,\mathcal{L}_{\mathrm{emo}}^{\mathrm{mask, GT}} + 0.05\,\mathcal{L}_{\mathrm{time}}^{\mathrm{dist, GT}} + 0.05\,\mathcal{L}_{\mathrm{seq}}^{\mathrm{fmt, GT}}.$$</div>
+            <div class="math-block">$$\begin{aligned}
+\mathcal{L}_{\mathrm{step}} &= \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} w_{g(i)}^{(t)} \left[ -\frac{1}{K}\sum_{k=1}^K \min\!\big(\rho_{i,k}\hat{A}_{i,k},\ \operatorname{clip}(\rho_{i,k}, 0.8, 1.2)\hat{A}_{i,k}\big) + 0.05\,\widehat{\mathbb{D}}_{\mathrm{KL}, i, k} \right] \\
+&\quad + 0.10\,\mathcal{L}_{\mathrm{emo}}^{\mathrm{mask, GT}} + 0.05\,\mathcal{L}_{\mathrm{time}}^{\mathrm{dist, GT}} + 0.05\,\mathcal{L}_{\mathrm{seq}}^{\mathrm{fmt, GT}}.
+\end{aligned}$$</div>
           </li>
         </ol>
         <p>训练期于第 $40/70/140/210$ 步执行四次标签分布多样性检查，最终策略在留出检查点上保持 $44/49$ 种有效情绪对且最高频单一标签对占比仅 $8.47\%$（均值 $\mathrm{KL} = 0.16843$），无单对退化风险。</p>
@@ -1353,7 +1357,8 @@
         <div class="math-block">$$W = W_0 + \frac{\alpha_{\mathrm{LoRA}}}{r}\,B A, \qquad B \in \mathbb{R}^{d_{\mathrm{out}} \times r},\ A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\ r = 16,\ \alpha_{\mathrm{LoRA}} = 32.$$</div>
         <p>对于深度为 $L = 28$ 层的自回归语言解码器，若仅在顶层遮蔽第二段情绪预测位 $\texttt{pos}(z_2)$ 对首段标签位 $\texttt{pos}(z_1)$ 的注意力，两者之间的过渡占位词元（如分隔符与时间戳词元）仍可在浅层读取 $z_1$ 并经由残差流向后传递，产生跨段标签先验泄漏。</p>
         <p>为此，在辅助无偏前向通道中，保持音频编码器输出特征 $\mathbf{H}_{\mathrm{aud}}$ 与 `mrope` 位置编码完全不变，并在全部解码层 $l \in \{0,\dots,27\}$ 上施加四维注意力掩码 $M \in \{0, -\infty\}^{B \times H \times T \times T}$：</p>
-        <div class="math-block">$$M_{q, c} = \begin{cases} -\infty, & c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}\ \land\ q > c, \\ 0, & \text{otherwise}, \end{cases} \qquad \mathrm{Attention}(Q, K, V) = \mathrm{Softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right) V.$$</div>
+        <div class="math-block">$$M_{q, c} = \begin{cases} -\infty, & c \in \mathcal{C}_{z_1} \cup \mathcal{C}_{\Delta}\ \land\ q > c, \\ 0, & \text{otherwise}, \end{cases}$$</div>
+        <div class="math-block">$$\mathrm{Attention}(Q, K, V) = \mathrm{Softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right) V.$$</div>
         <p>此处 $\mathcal{C}_{z_1}$ 与 $\mathcal{C}_{\Delta}$ 分别对应首段情绪标签与韵律属性字段所在的键值列索引。当 $M_{q,c} = -\infty$ 时，对应的注意力权重严格为零。设由该掩码前向通道读出的两段合法七类归一化后验分布为 $p_1^{\mathrm{mask}}(X)$ 与 $p_2^{\mathrm{mask}}(X)$，在优化器第 $0$ 步篡改输入序列首段标签词元时，第二段预测位对数几率（logits）的最大绝对变化在无掩码对照下为 $4.250000$，而在启用全 $28$ 层四维掩码后严格为 $0.000000$。</p>
 
         <h3 id="app-a3">A.3 时序指数倾斜损失与逐样本误差上界</h3>
@@ -1388,7 +1393,10 @@
             并额外叠加 $+0.50\,\tau(X_i)\,R_{\mathrm{pros}}(o, X_i)$ 奖励；对于同文本稳态样本复刻原切换版第二段情绪标签或误开切换的行为施加 $-0.60$ 惩罚。
           </li>
           <li><strong>跨子群熵镜面正权重与剪切策略目标：</strong>按 $6$ 个 <code>(语料域 × 性别)</code> 子群的滑动平均失败率 $\hat{\mathcal{E}}_g^{(t)}$（$\mathrm{EMA} = 0.05$）更新归一化全正权重 $w_g^{(t)} \in [0.50,\ 2.20]$，结合标准化组内优势 $\hat{A}_{i,k} = \frac{R(o_{i,k}, X_i) - \frac{1}{K}\sum_{j=1}^K R(o_{i,j}, X_i)}{\max(\mathrm{std}(R_{i,\cdot}),\ 0.15)}$ 与 $\beta_{\mathrm{KL}} = 0.05$ 正则完成策略更新：
-            <div class="math-block">$$\mathcal{L}_{\mathrm{step}} = \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} w_{g(i)}^{(t)} \left[-\frac{1}{K}\sum_{k=1}^K \min\!\big(\rho_{i,k}\hat{A}_{i,k},\ \operatorname{clip}(\rho_{i,k}, 0.8, 1.2)\hat{A}_{i,k}\big) + 0.05\,\widehat{\mathbb{D}}_{\mathrm{KL}, i, k}\right] + 0.10\,\mathcal{L}_{\mathrm{emo}}^{\mathrm{mask, GT}} + 0.05\,\mathcal{L}_{\mathrm{time}}^{\mathrm{dist, GT}} + 0.05\,\mathcal{L}_{\mathrm{seq}}^{\mathrm{fmt, GT}}.$$</div>
+            <div class="math-block">$$\begin{aligned}
+\mathcal{L}_{\mathrm{step}} &= \frac{1}{|\mathcal{B}|}\sum_{i \in \mathcal{B}} w_{g(i)}^{(t)} \left[-\frac{1}{K}\sum_{k=1}^K \min\!\big(\rho_{i,k}\hat{A}_{i,k},\ \operatorname{clip}(\rho_{i,k}, 0.8, 1.2)\hat{A}_{i,k}\big) + 0.05\,\widehat{\mathbb{D}}_{\mathrm{KL}, i, k}\right] \\
+&\quad + 0.10\,\mathcal{L}_{\mathrm{emo}}^{\mathrm{mask, GT}} + 0.05\,\mathcal{L}_{\mathrm{time}}^{\mathrm{dist, GT}} + 0.05\,\mathcal{L}_{\mathrm{seq}}^{\mathrm{fmt, GT}}.
+\end{aligned}$$</div>
           </li>
         </ol>
 
